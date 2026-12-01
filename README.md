@@ -1,0 +1,170 @@
+# SuenaPago
+
+App Android que anuncia en voz alta cada Yape que recibes. Puede leerlos en el mismo celular donde está Yape o enviarlos a otro celular que funciona como **bocina**.
+
+> "Recibiste un Yape de 5 soles de Daniela Tor"
+
+SuenaPago no es una app oficial de Yape ni del BCP. "SuenaPago" es un nombre de trabajo: no uses el nombre ni el logo de Yape si la publicas.
+
+---
+
+## Instalar
+
+APK de release lista para instalar: **`SuenaPago-0.5.0.apk`** (1,6 MB, versión 0.5.0), en esta misma carpeta. Está firmada con la llave propia de SuenaPago y optimizada con R8.
+
+> **Actualizar desde 0.2.0 a 0.4.0:** se instala encima y conserva todo (misma llave).
+> **Si tenías la 0.1.0 o una de prueba por USB**, desinstálala primero. Estaba firmada con otra llave y Android no deja actualizarla encima. Se pierden la vinculación y el historial: vuelve a vincular la bocina.
+
+1. Copia el APK a cada celular Android (Android 8 o superior).
+2. Ábrelo y permite "Instalar apps desconocidas" cuando el celular lo pida.
+
+O desde la Mac, con el celular conectado por USB y la depuración USB activada:
+
+```bash
+~/Library/Android/sdk/platform-tools/adb install -r ~/Documents/suenapago/SuenaPago-0.5.0.apk
+```
+
+## Usar
+
+Desde la versión 0.5.0 la app **guía paso a paso**. Primero pregunta "¿En este celular tienes Yape?". Luego muestra un solo paso a la vez, con un botón grande y ayuda si algo no deja:
+- **Celular con Yape:** 1) permitir ver los avisos de Yape, 2) que nunca se apague, 3) ajuste especial de la marca (Samsung, Xiaomi…), 4) probar el sonido.
+- **Bocina:** 1) escanear el código del celular con Yape, 2) que nunca se apague, 3) ajuste de la marca, 4) probar el sonido.
+
+Cuando todo está listo aparece **"Todo listo"** (o "Escuchando" en la bocina) y los Yapes del día. Todo viene con los valores recomendados.
+
+**Ajustes simples:** qué nombre decir, cuántas veces (1, 2 o 3) y velocidad (Lenta, Normal, Rápida). Lo técnico está en **"Opciones avanzadas"**, cerrado, con aviso y con "Restablecer valores recomendados".
+
+Detalle de cada pantalla:
+
+### Celular con Yape (Emisor)
+1. Abre SuenaPago y elige **Emisor**. Desde la versión 0.4.0 este celular **habla por defecto** ("Hablar en este celular": activado).
+2. En la lista de control toca **Activar** en "Acceso a notificaciones" y enciende SuenaPago.
+   - **Si el interruptor sale gris o bloqueado** (pasa en Android 13+ cuando el APK se instala desde WhatsApp, un navegador o el gestor de archivos): toca **Abrir app** en la fila "¿El interruptor sale gris?", luego **⋮** (arriba a la derecha) y **Permitir ajustes restringidos**. Vuelve y toca Activar.
+   - En la lista de control, **"Voz en español"** debe estar en verde. Si no, toca Abrir e instala la voz en español (o instala "Servicios de voz de Google").
+3. Toca **Permitir** en "Batería sin restricciones".
+4. Toca **Ver código**: aparecen un QR y un código de 24 caracteres.
+5. Si no tienes otro celular, enciende "Anunciar también en este celular".
+
+### Celular bocina
+1. Abre SuenaPago y elige **Bocina**.
+2. Toca **Escanear QR** y apunta al QR del Emisor, o escribe el código.
+3. Acepta las notificaciones (aparece un aviso fijo de "Bocina activa") y quita la restricción de batería.
+4. En el Emisor toca **Probar bocina**: la bocina dirá "Prueba de SuenaPago…".
+
+Puedes vincular varias bocinas al mismo Emisor. Todas suenan.
+
+### Ajustes de voz
+- **Nombre de quien te yapea:** solo nombre ("…de Daniela"), nombre y apellido ("…de Daniela Tor") o no decirlo.
+- **Repetir el anuncio:** se activa o desactiva. Si está activo, cada Yape se dice 2 o 3 veces, con una pausa corta entre cada una. Las pruebas se dicen una sola vez.
+- Tipo de frase, velocidad, tono antes de hablar, código de seguridad y monto mínimo.
+
+### Historial
+La pantalla principal muestra los Yapes de **hoy**. "Historial (N días)" abre todo agrupado por fecha (Hoy, Ayer, "Jueves 26 de noviembre"…), con la cantidad y el total de cada día. Puedes borrar un Yape (ícono de papelera), un día completo o todo el historial. Siempre pide confirmación.
+
+### Montos
+En Perú, 1 sol = 100 céntimos. Por Yape no hay redondeo, así que se leen los céntimos exactos: "S/ 0.20" se dice "20 céntimos", "S/ 1.20" se dice "un sol con 20 céntimos" y "S/ 1,500.00" se dice "1500 soles".
+
+### Siempre activa
+Tanto en Emisor como en Bocina, SuenaPago muestra un aviso fijo ("SuenaPago · Emisor" o "Bocina activa") que la mantiene viva en segundo plano. Si la cierras desde recientes o Android mata el proceso, vuelve sola en segundos. Un vigilante revisa cada 15 minutos y la app también arranca al encender el celular.
+
+**En Xiaomi, Redmi, POCO, Oppo, Vivo y Huawei** además debes activar **Inicio automático**. En la lista de control hay un botón "Abrir" que lleva a esa pantalla. Sin ese permiso, esas marcas cierran la app por completo y Android no deja que nada la vuelva a abrir hasta que la abras tú.
+
+### Primera prueba real (importante)
+El texto exacto de la notificación de Yape no está publicado en ninguna parte. Por eso el lector se escribió con patrones flexibles. Para confirmarlo:
+
+1. Pide que te yapeen **1 sol**.
+2. En el Emisor abre **Diagnóstico** y revisa "Avisos capturados".
+   - Si dice `PAGO S/ 1.00 de …`, todo funciona.
+   - Si dice `NO RECONOCIDO` o `CONTENIDO OCULTO`, toca **Copiar todo** y pega ese texto en el chat. Con eso se ajusta el patrón en minutos.
+3. Si en "Yape en este celular" aparece "No se encontró", el paquete de Yape es otro. En Diagnóstico aparece el paquete real: cópialo en Ajustes > Avanzado > Paquetes de Yape.
+
+---
+
+## Cómo funciona
+
+```
+Celular A (Yape + SuenaPago Emisor)                         Celular B (SuenaPago Bocina)
+NotificationListenerService ─► YapeParser ─► cifra AES-GCM ─► relay ntfy ─► servicio en primer plano ─► TextToSpeech
+                                   │                                                     │
+                                   └─► (opcional) habla en este mismo celular            └─► historial + total del día
+```
+
+| Pieza | Archivo |
+|---|---|
+| Lector del texto de Yape (monto, nombre, código, ignora solicitudes y pagos que tú haces) | `android/app/src/main/java/pe/suenapago/core/YapeParser.kt` |
+| Frases y montos en palabras ("12 soles con 50 céntimos") | `core/Speech.kt` |
+| Código de vinculación, canal y cifrado AES-256-GCM | `core/Pairing.kt` |
+| Formato del evento que viaja | `core/WireEvent.kt` |
+| Lectura de notificaciones de Yape (y recuperación al reconectar) | `emisor/YapeListenerService.kt` |
+| Pagos dentro de un aviso, incluso agrupado | `core/NotificationReader.kt` |
+| Registro de actividad y control de repetidos | `data/EventLog.kt` |
+| Historial por fechas | `ui/HistoryScreen.kt` |
+| Envío, reintentos sin internet y latido cada 15 min | `emisor/Dispatcher.kt` |
+| Conexión al relay (publicar y escuchar con reconexión) | `relay/RelayClient.kt` |
+| Servicio de la bocina | `bocina/BocinaService.kt` |
+| Servicio fijo del emisor | `emisor/EmisorService.kt` |
+| Mantener viva la app e inicio automático por marca | `KeepAlive.kt` |
+| Voz | `speech/Announcer.kt` |
+| Pantallas (Compose) | `ui/` |
+
+### Decisiones tomadas
+- **Kotlin nativo + Jetpack Compose.** Leer notificaciones, el servicio en primer plano y la voz son APIs nativas de Android. Flutter habría agregado una capa sin beneficio.
+- **El relay es [ntfy](https://ntfy.sh) en lugar de Firebase.** Funciona sin crear cuentas ni proyectos, es gratis y de código abierto, y se puede instalar en un servidor propio (Ajustes > Avanzado > Servidor). El emisor y la bocina pueden estar en redes distintas (4G / WiFi).
+- **Cifrado de extremo a extremo.** Cada aviso viaja cifrado con una llave que solo está en el código de vinculación. El servidor solo ve texto ilegible: ni montos ni nombres. El canal también se deriva del código (120 bits), así que no se puede adivinar.
+- **No se repiten anuncios:** cada aviso tiene un id estable. Si Yape actualiza la misma notificación, no se vuelve a anunciar.
+- **Avisos atrasados:** si la bocina estuvo sin conexión, al reconectar recupera lo perdido (hasta 12 h). Solo anuncia lo de los últimos 10 minutos; lo más antiguo queda en el historial sin anunciarse.
+- **Seguridad ante estafas:** solo lee notificaciones del paquete oficial de Yape, nunca anuncia "te solicita un pago" ni los pagos que tú haces, y opcionalmente lee el código de seguridad de 3 dígitos.
+
+---
+
+## Qué se probó
+
+En el emulador Pixel con Android 17 (API 37) y con 19 pruebas unitarias:
+
+- ✅ El lector reconoce variantes del texto, como "te envió un pago por", "te yapeó" y "Recibiste un yapeo de", además de céntimos, miles y nombres en MAYÚSCULAS. Detecta el código de seguridad e ignora solicitudes y pagos propios.
+- ✅ Emisor: con avisos simulados detectó 2 pagos, ignoró la solicitud y los entregó cifrados al relay (marcados "enviado").
+- ✅ Bocina: recibió los pagos del Emisor y uno enviado desde la Mac, y los anunció ("Recibiste un Yape de 20 soles de Lucía Fer"). Mostró total, historial y la última señal del emisor.
+- ✅ La bocina siguió recibiendo con la app cerrada, gracias al servicio en primer plano.
+- ✅ Un mensaje cifrado con otro código no llegó.
+- ✅ El aviso de "contenido oculto" se anuncia como "Recibiste un nuevo Yape".
+- ✅ QR de vinculación, modo claro y oscuro, y la pantalla se conserva al cambiar de tema.
+- ✅ Repetir anuncio (2 o 3 veces), selector de nombre y switches apagados visibles en modo oscuro.
+- ✅ La app quitada de recientes sigue activa. Con el proceso matado a la fuerza, Android la levanta sola en unos 3 s.
+- ✅ v0.3.0 con la pantalla apagada y la app en segundo plano: leyó S/ 0.20, S/ 1.00 y S/ 1,500.00. Cuando el mismo aviso se actualizó agrupando dos pagos, anunció solo el nuevo.
+- ✅ Con el proceso matado y con "forzar detención", el lector se reconectó y leyó el siguiente Yape.
+- ✅ Historial agrupado por fecha y borrado con confirmación.
+- ✅ v0.4.0 con instalación limpia, eligiendo solo "Emisor": habla sin tocar nada más (voz de Google es-PE). Leyó dos pagos idénticos seguidos de S/ 0.50 que reemplazaron el mismo aviso.
+- ✅ Instalada y abierta en un Xiaomi 23028RA60L con Android 15, donde se confirmó el paquete de Yape `com.bcp.innovacxion.yapeapp`.
+
+**Falta probar con un Yape real** (ver "Primera prueba real"). El emulador no reproduce sonido, así que solo se verificó que la voz se conecta al motor de Google, no cómo suena.
+
+## Riesgos conocidos
+- **Yape puede cambiar el texto de sus notificaciones.** Diagnóstico muestra el texto crudo para ajustar el lector rápido.
+- **Android 15 o superior puede ocultar notificaciones con códigos.** Si pasa, la bocina dice "Recibiste un nuevo Yape" sin monto. Desactiva la opción en Ajustes si prefieres silencio.
+- **Xiaomi, Huawei, Oppo y Samsung cierran apps en segundo plano.** Además de "Batería sin restricciones", activa "Inicio automático" (botón en la lista de control). En Xiaomi también conviene bloquear la app en recientes: mantén presionada la tarjeta y toca el candado.
+- **"Forzar detención" desde Ajustes del sistema** detiene la app hasta que la vuelvas a abrir. Es una regla de Android y ninguna app la puede saltar.
+- **Límites de ntfy.sh gratuito:** unos 60 avisos seguidos y luego 1 cada 5 s, suficiente para un negocio pequeño. Para más volumen, instala tu propio servidor ntfy.
+
+## Compilar desde el código
+
+```bash
+cd ~/Documents/suenapago/android
+```
+
+```bash
+JAVA_HOME=~/Library/Java/JavaVirtualMachines/jdk-21.0.12.1+1/Contents/Home ./gradlew testDebugUnitTest assembleRelease
+```
+
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. También se puede abrir la carpeta `android/` en Android Studio.
+
+### Llave de firma (importante)
+El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñas están en `android/keystore.properties`. Ninguno de los dos se sube a git.
+
+**Guarda una copia de seguridad de ambos archivos** (USB, nube privada o gestor de contraseñas). Sin ellos no podrás publicar actualizaciones que se instalen encima de esta versión. Si `keystore.properties` no existe, Gradle firma el release con la llave de depuración.
+
+Huella SHA-256 del certificado: `45:B2:75:0A:F4:65:22:D3:BA:46:2C:C8:25:96:B6:C6:50:F7:BB:E9:ED:45:CE:4F:68:AD:1D:8F:56:1C:24:D5`
+
+## Siguientes pasos sugeridos
+1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
+2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
+3. Opcional: voz o tono personalizado, widget con el total del día, soporte para Plin.

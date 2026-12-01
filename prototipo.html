@@ -1,0 +1,643 @@
+<title>SuenaPago Prototipo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una columna de lectura con pestañas; la pestaña Prototipo pone dos teléfonos lado a lado unidos por un "cable" de eventos. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --ink:#132a2a; --muted:#5b6f6d; --line:#d7dfdd;
+  --accent:#e08a1e; --accent-ink:#7a4300; --teal:#0f5c57; --teal-soft:#dcebe8;
+  --ok:#1f8a4c; --warn:#b26a00; --bad:#b3362c;
+  --phone:#0f1d1d; --screen:#f8faf9; --screen-ink:#132a2a; --screen-muted:#60716f; --card:#ffffff;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1716; --surface:#142221; --ink:#e4eeec; --muted:#93a8a5; --line:#263937;
+  --accent:#f2a23c; --accent-ink:#ffd9a3; --teal:#5fc0b6; --teal-soft:#183533;
+  --ok:#4cc27e; --warn:#f0a43a; --bad:#ef6b5f;
+  --phone:#000; --screen:#101c1b; --screen-ink:#e4eeec; --screen-muted:#8ea3a0; --card:#18292a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1716; --surface:#142221; --ink:#e4eeec; --muted:#93a8a5; --line:#263937;
+  --accent:#f2a23c; --accent-ink:#ffd9a3; --teal:#5fc0b6; --teal-soft:#183533;
+  --ok:#4cc27e; --warn:#f0a43a; --bad:#ef6b5f;
+  --phone:#000; --screen:#101c1b; --screen-ink:#e4eeec; --screen-muted:#8ea3a0; --card:#18292a; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto}
+header.top{padding-block:40px 20px;display:grid;gap:10px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+h1{font:800 clamp(34px,6vw,56px)/1 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.lede{max-width:66ch;color:var(--muted);margin:0;font-size:16px}
+h2{font:700 26px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:700 18px/1.2 var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:28px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-top:6px}
+nav.tabs button{font:600 14px var(--body);background:none;border:0;color:var(--muted);padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+section.panel{display:grid;gap:28px}
+.prose{display:grid;gap:12px;max-width:72ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;min-width:0}
+.box ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.verdict{border-left:4px solid var(--accent);background:var(--surface);padding:16px 18px;border-radius:0 12px 12px 0;display:grid;gap:6px;max-width:80ch}
+.pill{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:var(--teal-soft);color:var(--teal)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.sources{font-size:13px;color:var(--muted);display:grid;gap:4px;padding-left:18px;margin:0}
+
+/* flujo de arquitectura */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.flow .node{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start;min-width:0}
+.flow .node b{font-family:var(--display);font-size:16px}
+.flow .node small{color:var(--muted);font-size:13px}
+.flow .arrow{align-self:center;color:var(--accent);font:700 22px var(--mono)}
+@media (max-width:760px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);justify-self:center}}
+pre.code{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font:13px/1.55 var(--mono);margin:0}
+.steps{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps li::before{content:attr(data-f);font:700 14px var(--mono);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:8px;padding:6px 8px;height:max-content}
+.steps li > div{display:grid;gap:4px;min-width:0}
+
+/* ---------- Prototipo ---------- */
+.stage{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:start;justify-content:center}
+@media (max-width:820px){.stage{grid-template-columns:1fr;justify-items:center}}
+.phonecol{display:grid;gap:10px;justify-items:center}
+.phonelabel{font:600 13px var(--mono);color:var(--muted);text-align:center}
+.screenpick{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:300px}
+.screenpick button{font:500 12px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+.screenpick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.phone{width:290px;max-width:100%;aspect-ratio:9/18.5;background:var(--phone);border-radius:38px;padding:10px;position:relative;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+.scr{background:var(--screen);color:var(--screen-ink);border-radius:30px;height:100%;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.statusbar{display:flex;justify-content:space-between;font:600 11px var(--mono);padding:12px 20px 6px;color:var(--screen-muted)}
+.view{flex:1;display:flex;flex-direction:column;gap:12px;padding:10px 18px 18px;overflow-y:auto}
+.view[hidden]{display:none!important}
+.app-h{font:800 22px/1.1 var(--display);margin:0}
+.app-sub{font-size:13px;color:var(--screen-muted)}
+.btn{font:600 14px var(--body);border:0;border-radius:14px;padding:13px 14px;cursor:pointer;background:var(--teal);color:#fff;text-align:center}
+.btn.alt{background:var(--card);color:var(--screen-ink);border:1px solid var(--line)}
+.btn.accent{background:var(--accent);color:#1d1100}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.choice{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px;text-align:left;cursor:pointer;color:var(--screen-ink);font:inherit}
+.choice b{font:700 16px var(--display)}
+.choice small{color:var(--screen-muted);font-size:12px;line-height:1.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+.dot.off{background:var(--screen-muted);box-shadow:none}
+.code6{font:700 34px/1 var(--mono);letter-spacing:.18em;text-align:center;padding:14px 0;color:var(--screen-ink)}
+.qr{width:130px;height:130px;margin:0 auto;display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:6px;background:#fff;border-radius:10px}
+.qr i{background:#111}.qr i.w{background:#fff}
+.feed{display:grid;gap:6px}
+.tx{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:13px}
+.tx .amt{font:700 15px var(--mono);color:var(--ok);text-align:right}
+.tx .meta{grid-column:1/-1;font-size:11px;color:var(--screen-muted)}
+.tx.new{animation:pop .5s ease}
+@keyframes pop{from{transform:scale(.96);background:color-mix(in srgb,var(--accent) 25%,var(--card))}to{transform:none}}
+.total{font:800 40px/1 var(--display);letter-spacing:-.02em}
+.total small{font:500 13px var(--body);color:var(--screen-muted);display:block;letter-spacing:0;margin-bottom:4px}
+.speaker{display:grid;place-items:center;gap:8px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--teal) 12%,var(--card));border:1px solid var(--line);text-align:center}
+.wave{display:flex;gap:4px;height:26px;align-items:center}
+.wave i{width:5px;border-radius:3px;background:var(--teal);height:6px;transition:height .15s}
+.speaking .wave i{animation:wv .6s ease-in-out infinite}
+.speaking .wave i:nth-child(2){animation-delay:.1s}.speaking .wave i:nth-child(3){animation-delay:.2s}.speaking .wave i:nth-child(4){animation-delay:.3s}.speaking .wave i:nth-child(5){animation-delay:.15s}
+@keyframes wv{50%{height:24px}}
+.said{font:600 14px/1.35 var(--display)}
+.banner{position:absolute;left:10px;right:10px;top:34px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 24px -10px rgba(0,0,0,.4);display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:12px;transform:translateY(-140%);transition:transform .35s ease;z-index:3}
+.banner.show{transform:none}
+.banner .ic{width:30px;height:30px;border-radius:8px;background:#6b6f7a;color:#fff;display:grid;place-items:center;font:700 11px var(--mono)}
+.banner b{font-size:12px}
+.field{display:grid;gap:4px;font-size:12px;color:var(--screen-muted)}
+.field input,.field select{font:500 14px var(--body);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--screen-ink)}
+.toggle{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px}
+.toggle input{width:38px;height:22px;accent-color:var(--teal)}
+.steplist{display:grid;gap:8px;font-size:13px;margin:0;padding-left:18px}
+
+.wire{display:grid;justify-items:center;gap:12px;padding-top:120px;width:200px}
+@media (max-width:820px){.wire{padding-top:0;width:100%;max-width:340px}}
+.pipe{width:100%;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.pipe i{position:absolute;top:0;left:-30%;width:30%;height:100%;background:var(--accent);border-radius:4px}
+.pipe.go i{animation:flow .9s ease-in}
+@keyframes flow{to{left:100%}}
+.cloud{font:600 12px var(--mono);color:var(--muted);text-align:center}
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;width:100%}
+.sim label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.sim input{font:500 14px var(--body);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.sim .btn{width:100%}
+.note{font-size:12px;color:var(--muted)}
+
+/* parser */
+.parser{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.parser{grid-template-columns:1fr}}
+.parser textarea{width:100%;min-height:150px;font:13px/1.5 var(--mono);padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples button{font:500 12px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+.out{display:grid;gap:8px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--muted);font:500 12px var(--mono);padding-top:2px}
+.kv dd{margin:0;font-weight:600;min-width:0;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">Investigación · análisis · plan · prototipo</div>
+  <h1>Suena<span>Pago</span></h1>
+  <p class="lede">App Android que convierte un segundo celular en bocina: lee en voz alta cada Yape que entra a tu cuenta, aunque Yape esté instalado en otro teléfono. "Recibiste un Yape de 5 soles de Daniela Tor."</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Secciones">
+  <button role="tab" id="t-inv" aria-controls="p-inv" aria-selected="true">Investigación</button>
+  <button role="tab" id="t-ana" aria-controls="p-ana" aria-selected="false">Análisis</button>
+  <button role="tab" id="t-plan" aria-controls="p-plan" aria-selected="false">Plan</button>
+  <button role="tab" id="t-proto" aria-controls="p-proto" aria-selected="false">Prototipo</button>
+  <button role="tab" id="t-parse" aria-controls="p-parse" aria-selected="false">Lector de notificación</button>
+</nav>
+
+<!-- ================= INVESTIGACIÓN ================= -->
+<section class="panel" id="p-inv" role="tabpanel" aria-labelledby="t-inv">
+  <div class="verdict">
+    <h3>Conclusión</h3>
+    <p>Yape no tiene una API pública para que un desarrollador independiente reciba sus pagos. La única vía real y usada por apps existentes es leer la notificación que Yape muestra en el celular, con el servicio <code>NotificationListenerService</code> de Android, y reenviar ese evento al otro celular por internet.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <span class="pill bad">No disponible</span>
+      <h3>API oficial de Yape</h3>
+      <p>Las integraciones que existen son para <b>cobrar</b> desde una web o tienda, siempre a través de procesadores de pago (Mercado Pago Checkout API, EBANX). El cliente aprueba con un código OTP en su Yape. No hay webhooks para "me yapearon" en una cuenta personal.</p>
+    </div>
+    <div class="box">
+      <span class="pill ok">Viable</span>
+      <h3>Leer notificaciones de Yape</h3>
+      <p>Android permite que una app, con permiso explícito del usuario, lea las notificaciones de otras apps. Es la técnica de Voice Notify, SpeakThat y de las apps comerciales para Perú.</p>
+    </div>
+    <div class="box">
+      <span class="pill">Competencia</span>
+      <h3>Ya existen apps parecidas</h3>
+      <ul>
+        <li><b>Pago Voz Pro</b> (Sincrobiz): lee en voz ventas de Yape, Plin, Lemon Cash y Agora. ~1.4K descargas, 2026.</li>
+        <li><b>NotiYape</b>: reenvía alertas de pagos de Yape a los miembros de tu negocio.</li>
+        <li>Lectores genéricos: Voice Notify, SpeakThat, Speaki.</li>
+      </ul>
+      <p class="note">Confirma que el modelo funciona. Lo diferente de SuenaPago: emisor y bocina en celulares separados, simple y solo para ingresos.</p>
+    </div>
+  </div>
+
+  <h2>Lo que hay que saber de las notificaciones de Yape</h2>
+  <div class="grid2">
+    <div class="box">
+      <span class="pill warn">Cambió en dic. 2025</span>
+      <h3>El nombre llega recortado</h3>
+      <p>El 19/12/2025 Yape empezó a mostrar solo 3 letras de nombre y apellido. Tras las críticas, desde el 20/12/2025 muestra el <b>primer nombre completo + 3 letras del apellido paterno</b>. La bocina dirá "Daniela Tor", no "Daniela Torres".</p>
+    </div>
+    <div class="box">
+      <span class="pill">Desde 2025</span>
+      <h3>Código de seguridad de 3 dígitos</h3>
+      <p>Cada yapeo entre personas genera un código que aparece en la notificación de quien recibe. Sirve para validar pagos reales y la bocina puede leerlo como opción.</p>
+    </div>
+    <div class="box">
+      <span class="pill bad">Riesgo</span>
+      <h3>Android 15+ oculta notificaciones "sensibles"</h3>
+      <p>Android 15 marca como sensibles las notificaciones con códigos tipo OTP y solo las muestra a "listeners de confianza". Otros ven "Sensitive notification content hidden". Hay que probar si el código de 3 dígitos de Yape activa ese filtro.</p>
+    </div>
+    <div class="box">
+      <span class="pill warn">Por confirmar</span>
+      <h3>Texto exacto no documentado</h3>
+      <p>Ninguna fuente pública publica el texto literal de la notificación. Por eso la primera fase del plan captura notificaciones reales de tu celular antes de escribir el lector definitivo.</p>
+    </div>
+    <div class="box">
+      <span class="pill bad">Fraude</span>
+      <h3>Solicitudes de pago disfrazadas</h3>
+      <p>Hay estafas que envían una <b>solicitud</b> de pago que parece un pago recibido. El lector solo debe anunciar ingresos confirmados y nunca "te solicita".</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Fuentes</h3>
+    <ul class="sources">
+      <li><a href="https://mercadopago.com.pe/developers/en/docs/checkout-api/integration-configuration/yape" target="_blank" rel="noopener">Mercado Pago Developers: Yape en Checkout API</a></li>
+      <li><a href="https://docs.ebanx.com/docs/payments/guides/accept-payments/api/peru/yape" target="_blank" rel="noopener">EBANX: aceptar pagos Yape por API</a></li>
+      <li><a href="https://www.peru-retail.com/yape-anuncia-nueva-solucion-para-que-empresas-realicen-pagos-directos-a-usuarios/" target="_blank" rel="noopener">Peru Retail: Yape, pagos directos para empresas vía procesadores</a></li>
+      <li><a href="https://appgoblin.info/apps/com.sincrobiz.talk" target="_blank" rel="noopener">Pago Voz Pro (ficha)</a> · <a href="https://appgoblin.info/apps/pe.vogel.notiyape" target="_blank" rel="noopener">NotiYape (ficha)</a></li>
+      <li><a href="https://f-droid.org/es/packages/com.pilot51.voicenotify/" target="_blank" rel="noopener">Voice Notify (F-Droid, código abierto)</a> · <a href="https://f-droid.org/es/packages/com.micoyc.speakthat/" target="_blank" rel="noopener">SpeakThat!</a></li>
+      <li><a href="https://www.infobae.com/peru/2025/12/19/polemico-cambio-en-yape-ya-no-se-puede-ver-el-nombre-de-quienes-envian-o-reciben-yapeos/" target="_blank" rel="noopener">Infobae: Yape oculta nombres (19/12/2025)</a> · <a href="https://www.peru-retail.com/yape-ajusta-su-ultima-actualizacion-y-mejora-la-identificacion-de-usuarios-en-transferencias/" target="_blank" rel="noopener">Peru Retail: ajuste nombre + 3 letras</a></li>
+      <li><a href="https://andina.pe/agencia/noticia-yape-lanza-codigo-seguridad-para-proteccion-transferencias-falsas-1024452.aspx" target="_blank" rel="noopener">Andina: código de seguridad Yape</a> · <a href="https://www.peru-retail.com/cuidado-con-el-falso-yape-como-funciona-esta-nueva-modalidad-de-estafa-a-comerciantes/" target="_blank" rel="noopener">Peru Retail: falso Yape</a></li>
+      <li><a href="https://androidauthority.com/android-15-sensitive-notifications-3416414" target="_blank" rel="noopener">Android Authority: notificaciones sensibles en Android 15</a> · <a href="https://bugs.kde.org/show_bug.cgi?id=495146" target="_blank" rel="noopener">KDE Connect bug 495146</a></li>
+      <li><a href="https://developer.android.com/reference/android/service/notification/NotificationListenerService" target="_blank" rel="noopener">Android: NotificationListenerService</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= ANÁLISIS ================= -->
+<section class="panel" id="p-ana" role="tabpanel" aria-labelledby="t-ana" hidden>
+  <div class="prose">
+    <h2>Cómo funciona</h2>
+    <p>Una sola app con dos modos. En el celular que tiene Yape se instala en modo <b>Emisor</b>: escucha las notificaciones de Yape, extrae monto y nombre, y envía el evento cifrado a un relay. En el otro celular se instala en modo <b>Bocina</b>: recibe el evento al instante y lo lee con la voz del sistema. Un código de 6 dígitos o un QR vincula ambos.</p>
+  </div>
+
+  <div class="flow" aria-label="Flujo de datos">
+    <div class="node"><span class="pill">Celular A</span><b>Yape + SuenaPago (Emisor)</b><small>NotificationListenerService filtra solo el paquete de Yape, lee título y texto, extrae monto, nombre y código.</small></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node"><span class="pill">Relay</span><b>ntfy (cifrado)</b><small>Servidor de código abierto, sin cuentas. Cada aviso va cifrado con AES-256-GCM: el servidor no ve montos ni nombres. Guarda los avisos 12 h para recuperar lo perdido.</small></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node"><span class="pill">Celular B</span><b>SuenaPago (Bocina)</b><small>Servicio en primer plano escucha Firestore y habla con TextToSpeech es-PE. Lleva el total del día.</small></div>
+  </div>
+
+  <h2>Decisiones técnicas</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tema</th><th>Opción elegida</th><th>Por qué</th><th>Alternativa</th></tr></thead>
+    <tbody>
+      <tr><td>Plataforma</td><td>Android (ambos celulares)</td><td>iOS no permite leer notificaciones de otras apps. La bocina sí podría ser iOS más adelante.</td><td>Bocina en iPhone / web</td></tr>
+      <tr><td>Lenguaje</td><td>Kotlin + Jetpack Compose</td><td>El listener, el servicio en primer plano y TTS son nativos. Menos capas, más estable en segundo plano.</td><td>Flutter con servicio nativo vía MethodChannel</td></tr>
+      <tr><td>Transporte</td><td>Relay ntfy.sh con cifrado de extremo a extremo (decidido en el desarrollo)</td><td>Funciona sin crear cuentas ni proyectos, en redes distintas (4G / WiFi). Gratis, de código abierto y se puede alojar en un servidor propio.</td><td>Firebase Firestore (requiere crear un proyecto); red local (mismo WiFi)</td></tr>
+      <tr><td>Despertar la bocina</td><td>Servicio en primer plano siempre activo</td><td>Latencia de ~1 s y sin servidor propio.</td><td>Push FCM (requiere Firebase)</td></tr>
+      <tr><td>Voz</td><td>Android TextToSpeech, locale es-PE / es-US</td><td>Offline, gratis, ya instalado.</td><td>Audio pregrabado tipo "caja registradora"</td></tr>
+      <tr><td>Vinculación</td><td>Código de 6 dígitos (10 min) + QR</td><td>Sin cuentas ni contraseñas.</td><td>Login con Google</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Riesgos y mitigación</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Riesgo</th><th>Impacto</th><th>Mitigación</th></tr></thead>
+    <tbody>
+      <tr><td>Yape cambia el texto de su notificación</td><td><span class="pill bad">Alto</span></td><td>Patrones de lectura configurables y descargables; modo "captura" que guarda el texto crudo para ajustar rápido. Si el monto no se reconoce, la bocina dice "Recibiste un Yape" igual.</td></tr>
+      <tr><td>Android 15+ oculta la notificación por "sensible"</td><td><span class="pill bad">Alto</span></td><td>Probar en la fase F0 con tu celular real. Si ocurre: anunciar sin datos ("Nuevo Yape recibido") y documentar el ajuste del sistema que lo permite en cada marca.</td></tr>
+      <tr><td>El sistema mata el servicio (Xiaomi, Huawei, Samsung)</td><td><span class="pill warn">Medio</span></td><td>Servicio en primer plano, pedir excluir de optimización de batería, guía por marca, latido cada 5 min que avisa si el emisor se cae.</td></tr>
+      <tr><td>Pagos falsos o solicitudes</td><td><span class="pill warn">Medio</span></td><td>Aceptar solo notificaciones del paquete oficial de Yape. Ignorar "solicita". Leer opcionalmente el código de seguridad.</td></tr>
+      <tr><td>Sin internet en algún celular</td><td><span class="pill warn">Medio</span></td><td>El emisor reintenta con WorkManager al volver la red. La bocina recupera lo perdido al reconectar y avisa "Sin conexión".</td></tr>
+      <tr><td>Privacidad y políticas</td><td><span class="pill">Bajo</span></td><td>Solo se sube monto, nombre corto y hora. Borrado a las 24 h. Para Play Store: divulgación visible del permiso. No usar la marca ni el logo de Yape.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section class="panel" id="p-plan" role="tabpanel" aria-labelledby="t-plan" hidden>
+  <div class="verdict">
+    <h3>Estado: app construida y probada en emulador</h3>
+    <p>Las fases F1 a F4 están implementadas en Kotlin + Jetpack Compose, en <code>~/Documents/suenapago/android</code>. Hay un APK listo para instalar en <code>~/Documents/suenapago/SuenaPago-0.1.0.apk</code>. La herramienta de la F0 está dentro de la app (pantalla Diagnóstico). Falta lo único que no se puede simular: un Yape real de 1 sol para confirmar el texto exacto de la notificación.</p>
+  </div>
+  <div class="prose">
+    <h2>Plan por fases</h2>
+    <p>Cada fase deja algo que se puede probar en el celular. La F0 va primero porque confirma el formato real de la notificación y el riesgo de Android 15.</p>
+  </div>
+  <ol class="steps">
+    <li data-f="F0"><div><h3>Captura de notificaciones reales</h3><p>APK mínima que guarda título, texto, <code>bigText</code> y paquete de cada notificación de Yape. Te yapeas 1 sol desde otra cuenta y exportamos el texto. Confirma el paquete, el formato y si Android lo oculta.</p></div></li>
+    <li data-f="F1"><div><h3>Modo local (un solo celular)</h3><p>Listener + lector de texto + voz en el mismo teléfono. Ya sirve como bocina básica.</p></div></li>
+    <li data-f="F2"><div><h3>Vinculación y modo Bocina</h3><p>Firebase, código de 6 dígitos y QR, Firestore en tiempo real, servicio en primer plano en la bocina.</p></div></li>
+    <li data-f="F3"><div><h3>Robustez</h3><p>Evitar duplicados, cola offline, latido emisor ↔ bocina, guía de batería por marca, reinicio al encender el celular.</p></div></li>
+    <li data-f="F4"><div><h3>Pulido</h3><p>Total del día, historial, ajustes de voz y plantilla del mensaje, monto mínimo, varias bocinas por emisor.</p></div></li>
+  </ol>
+
+  <h2>Pantallas del MVP</h2>
+  <div class="grid2">
+    <div class="box"><span class="pill">Emisor</span><ul><li>Elegir modo</li><li>Activar acceso a notificaciones</li><li>Código / QR de vinculación</li><li>Panel: estado, bocinas conectadas, últimos Yapes capturados</li></ul></div>
+    <div class="box"><span class="pill">Bocina</span><ul><li>Elegir modo</li><li>Ingresar código o escanear QR</li><li>Escuchando: último Yape grande, total del día, historial</li><li>Ajustes: voz, velocidad, volumen, plantilla, leer código</li></ul></div>
+  </div>
+
+  <h2>Vinculación y formato (implementado)</h2>
+<pre class="code">código   = 24 caracteres base32 (120 bits), se muestra en QR: suenapago://pair?c=…&amp;s=servidor
+canal    = "sp" + sha256("suenapago-topic-v1|" + código)[0..40]
+llave    = sha256("suenapago-key-v1|" + código)          // AES-256-GCM, IV aleatorio
+publicar = POST {servidor}/{canal}   cuerpo = base64url(iv + cifrado)
+escuchar = GET  {servidor}/{canal}/json?since={último id}
+
+evento (antes de cifrar):
+{ "v":1, "t":"pay", "id":"…", "ts":…, "d":"Moto G", "a":500, "n":"Daniela Tor", "c":"482" }
+// t: pay | hidden (Android ocultó el contenido) | test | hb (latido cada 15 min)
+// id = sha256(paquete | notification.when | texto) → no se repite el mismo Yape</pre>
+
+  <h2>Núcleo del emisor (Kotlin, borrador)</h2>
+<pre class="code">class YapeListener : NotificationListenerService() {
+  override fun onNotificationPosted(sbn: StatusBarNotification) {
+    if (sbn.packageName != YAPE_PACKAGE) return          // paquete a confirmar en F0
+    val ex = sbn.notification.extras
+    val text = listOfNotNull(
+      ex.getCharSequence(Notification.EXTRA_TITLE),
+      ex.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex.getCharSequence(Notification.EXTRA_TEXT)
+    ).joinToString(" ")
+    val pago = YapeParser.parse(text) ?: return           // null si no es ingreso
+    repo.publish(pago.copy(dedupKey = "${sbn.key}:${sbn.postTime}"))
+  }
+}</pre>
+</section>
+
+<!-- ================= PROTOTIPO ================= -->
+<section class="panel" id="p-proto" role="tabpanel" aria-labelledby="t-proto" hidden>
+  <div class="prose">
+    <h2>Prototipo interactivo</h2>
+    <p>Izquierda: el celular donde está Yape. Derecha: el celular bocina. Usa el simulador del centro para mandar un Yape de prueba y escuchar cómo sonaría. Los textos de notificación son un ejemplo supuesto hasta capturar uno real.</p>
+  </div>
+
+  <div class="stage">
+    <!-- EMISOR -->
+    <div class="phonecol">
+      <div class="phonelabel">Celular A · tiene Yape</div>
+      <div class="screenpick" data-phone="e">
+        <button aria-pressed="false" data-v="e1">Modo</button>
+        <button aria-pressed="false" data-v="e2">Permiso</button>
+        <button aria-pressed="false" data-v="e3">Vincular</button>
+        <button aria-pressed="true" data-v="e4">Panel</button>
+      </div>
+      <div class="phone"><div class="scr" id="phoneE">
+        <div class="statusbar"><span>9:41</span><span>4G ▮▮▮</span></div>
+        <div class="banner" id="banner" aria-live="polite"><div class="ic">YP</div><div><b id="bTitle">Confirmación de Pago</b><div id="bText"></div></div></div>
+
+        <div class="view" data-view="e1" hidden>
+          <p class="app-h">¿Qué hará este celular?</p>
+          <p class="app-sub">Puedes cambiarlo después en Ajustes.</p>
+          <button class="choice" data-goto="e2"><b>Emisor</b><small>Aquí tengo Yape. Enviar mis Yapes a la bocina.</small></button>
+          <button class="choice" data-goto-b="b1"><b>Bocina</b><small>Este celular solo anuncia en voz alta los Yapes que llegan al otro.</small></button>
+        </div>
+
+        <div class="view" data-view="e2" hidden>
+          <p class="app-h">Permite leer tus notificaciones de Yape</p>
+          <p class="app-sub">SuenaPago solo mira las notificaciones de Yape. Sube monto, nombre corto y hora. Nada más, y se borra a las 24 horas.</p>
+          <ol class="steplist">
+            <li>Toca "Abrir ajustes".</li>
+            <li>Busca <b>SuenaPago</b> y actívalo.</li>
+            <li>Vuelve a esta pantalla.</li>
+          </ol>
+          <div class="card"><div class="row"><span>Notificaciones de Yape</span><span class="pill warn">Revisa que estén activas</span></div></div>
+          <div style="flex:1"></div>
+          <button class="btn" data-goto="e3">Abrir ajustes</button>
+        </div>
+
+        <div class="view" data-view="e3" hidden>
+          <p class="app-h">Vincula tu bocina</p>
+          <p class="app-sub">En el otro celular elige "Bocina" y escribe este código o escanea el QR.</p>
+          <div class="code6">482 913</div>
+          <div class="qr" id="qr" aria-hidden="true"></div>
+          <p class="app-sub" style="text-align:center">Vence en 9:42</p>
+          <button class="btn alt" data-goto="e4">Listo, ya la vinculé</button>
+        </div>
+
+        <div class="view" data-view="e4">
+          <div class="row"><p class="app-h">Emisor</p><span class="pill ok">Activo</span></div>
+          <div class="card">
+            <div class="row"><span><span class="dot"></span>&nbsp; Leyendo Yape</span><span class="mono" style="font-size:11px">ok</span></div>
+            <div class="row"><span><span class="dot" id="bocinaDot"></span>&nbsp; Bocina "Caja tienda"</span><span class="mono" style="font-size:11px">en línea</span></div>
+          </div>
+          <p class="app-sub">Últimos Yapes enviados</p>
+          <div class="feed" id="feedE"></div>
+          <div style="flex:1"></div>
+          <button class="btn alt" data-goto="e3">Vincular otra bocina</button>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- SIMULADOR -->
+    <div class="wire">
+      <div class="cloud">Relay cifrado · tiempo real</div>
+      <div class="pipe" id="pipe"><i></i></div>
+      <form class="sim" id="simForm">
+        <b style="font-family:var(--display)">Simular Yape</b>
+        <label for="simName">Quién te yapea<input id="simName" value="Daniela Tor"></label>
+        <label for="simAmt">Monto (S/)<input id="simAmt" value="5" inputmode="decimal"></label>
+        <button class="btn accent" type="submit">Enviar Yape de prueba</button>
+        <button class="btn alt" type="button" id="randomBtn">Uno al azar</button>
+        <p class="note">Sonido: la voz sale del navegador. Activa el volumen.</p>
+      </form>
+    </div>
+
+    <!-- BOCINA -->
+    <div class="phonecol">
+      <div class="phonelabel">Celular B · bocina</div>
+      <div class="screenpick" data-phone="b">
+        <button aria-pressed="false" data-v="b1">Vincular</button>
+        <button aria-pressed="true" data-v="b2">Escuchando</button>
+        <button aria-pressed="false" data-v="b3">Ajustes</button>
+      </div>
+      <div class="phone"><div class="scr">
+        <div class="statusbar"><span>9:41</span><span>WiFi ▮▮▮</span></div>
+
+        <div class="view" data-view="b1" hidden>
+          <p class="app-h">Conecta con el celular que tiene Yape</p>
+          <p class="app-sub">Escribe el código que aparece en el Emisor.</p>
+          <div class="field"><label for="codeIn">Código de 6 dígitos</label><input id="codeIn" value="482913" inputmode="numeric"></div>
+          <div class="field"><label for="nameIn">Nombre de esta bocina</label><input id="nameIn" value="Caja tienda"></div>
+          <button class="btn alt">Escanear QR</button>
+          <div style="flex:1"></div>
+          <button class="btn" data-goto-b="b2">Conectar</button>
+        </div>
+
+        <div class="view speaker-view" data-view="b2">
+          <div class="row"><p class="app-h">Bocina</p><span class="pill ok">Escuchando</span></div>
+          <div class="speaker" id="speaker">
+            <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="said" id="said">Esperando Yapes…</div>
+          </div>
+          <div class="total"><small>Total de hoy · <span id="count">3</span> Yapes</small><span id="total">S/ 47.50</span></div>
+          <div class="feed" id="feedB"></div>
+          <button class="btn alt" id="repeatBtn">Repetir último</button>
+        </div>
+
+        <div class="view" data-view="b3" hidden>
+          <p class="app-h">Ajustes de voz</p>
+          <div class="field"><label for="tpl">Mensaje</label>
+            <select id="tpl">
+              <option value="0">Recibiste un Yape de {monto} de {nombre}</option>
+              <option value="1">Yape de {nombre}, {monto}</option>
+              <option value="2">{monto} por Yape</option>
+            </select></div>
+          <div class="field"><label for="rate">Velocidad</label><input id="rate" type="range" min="0.7" max="1.4" step="0.1" value="1"></div>
+          <label class="toggle" for="readCode">Leer código de seguridad<input type="checkbox" id="readCode"></label>
+          <label class="toggle" for="readName">Decir el nombre<input type="checkbox" id="readName" checked></label>
+          <div class="field"><label for="minAmt">Anunciar desde (S/)</label><input id="minAmt" value="0" inputmode="decimal"></div>
+          <div style="flex:1"></div>
+          <button class="btn" data-goto-b="b2">Guardar</button>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PARSER ================= -->
+<section class="panel" id="p-parse" role="tabpanel" aria-labelledby="t-parse" hidden>
+  <div class="prose">
+    <h2>Lector de notificación</h2>
+    <p>Pega el texto de una notificación de Yape y mira qué extrae la app. Los ejemplos son formatos supuestos. Cuando tengas una notificación real, pégala aquí: si algo no sale bien, el patrón se ajusta antes de programar.</p>
+  </div>
+  <div class="parser">
+    <div style="display:grid;gap:8px;min-width:0">
+      <div class="samples" id="samples"></div>
+      <label for="rawIn" class="note">Texto de la notificación</label>
+      <textarea id="rawIn"></textarea>
+    </div>
+    <div class="box out" aria-live="polite">
+      <div class="row"><h3>Resultado</h3><span id="parseState" class="pill"></span></div>
+      <dl class="kv">
+        <dt>Monto</dt><dd id="oAmt">–</dd>
+        <dt>Nombre</dt><dd id="oName">–</dd>
+        <dt>Código</dt><dd id="oCode">–</dd>
+        <dt>La bocina dice</dt><dd id="oSay">–</dd>
+      </dl>
+      <button class="btn" id="speakParsed" type="button">Escuchar</button>
+    </div>
+  </div>
+<pre class="code" id="regexShow"></pre>
+</section>
+</div>
+
+<script>
+(function(){
+  // ---------- pestañas ----------
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  const ids={inv:'t-inv',ana:'t-ana',plan:'t-plan',prototipo:'t-proto',lector:'t-parse'};
+  function show(tab){tabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',on);document.getElementById(t.getAttribute('aria-controls')).hidden=!on;});}
+  tabs.forEach(t=>t.addEventListener('click',()=>{show(t);const k=Object.keys(ids).find(k=>ids[k]===t.id);try{history.replaceState(null,'','#'+k)}catch(e){location.hash=k}}));
+  function fromHash(){const k=(location.hash||'').slice(1);if(ids[k])show(document.getElementById(ids[k]));}
+  window.addEventListener('hashchange',fromHash);fromHash();
+
+  // ---------- pantallas de teléfonos ----------
+  function setView(phone,v){
+    const pick=document.querySelector(`.screenpick[data-phone="${phone}"]`);
+    pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+    pick.nextElementSibling.querySelectorAll('.view').forEach(el=>el.hidden=el.dataset.view!==v);
+  }
+  document.querySelectorAll('.screenpick button').forEach(b=>b.addEventListener('click',()=>setView(b.parentElement.dataset.phone,b.dataset.v)));
+  document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>setView('e',b.dataset.goto)));
+  document.querySelectorAll('[data-goto-b]').forEach(b=>b.addEventListener('click',()=>setView('b',b.dataset.gotoB)));
+
+  // QR decorativo
+  const qr=document.getElementById('qr');let seed=7;
+  for(let i=0;i<169;i++){const r=i/13|0,c=i%13;const corner=(r<4&&c<4)||(r<4&&c>8)||(r>8&&c<4);
+    let dark;if(corner){const rr=r>8?r-9:r,cc=c>8?c-9:c;dark=!(rr===1&&cc>0&&cc<3)&&!(cc===1&&rr>0&&rr<3)||(rr===0||rr===3||cc===0||cc===3);}
+    else{seed=(seed*9301+49297)%233280;dark=seed/233280>.5;}
+    const el=document.createElement('i');if(!dark)el.className='w';qr.appendChild(el);}
+
+  // ---------- lógica compartida ----------
+  const RX_PAY=/(?:yape!?\s*)?(.+?)\s+te\s+(?:envi[oó]\s+un\s+pago|yape[oó])\s+(?:por\s+)?S\/\s*([\d]+(?:[.,]\d{1,2})?)/i;
+  const RX_REQ=/te\s+solicit|solicitud\s+de\s+pago|te\s+pide/i;
+  const RX_CODE=/c[oó]d(?:igo|\.)?\s*(?:de\s*)?seguridad\s*(?:es)?\s*:?\s*(\d{3})/i;
+  document.getElementById('regexShow').textContent=
+`// patrones del prototipo (se ajustan con la notificación real)
+PAGO     = ${RX_PAY}
+IGNORAR  = ${RX_REQ}
+CÓDIGO   = ${RX_CODE}`;
+
+  function parse(txt){
+    const t=(txt||'').replace(/\s+/g,' ').trim();
+    if(!t) return {state:'vacío'};
+    if(RX_REQ.test(t)) return {state:'ignorado',why:'Es una solicitud de pago, no un ingreso'};
+    const m=t.match(RX_PAY);
+    if(!m){ return /yape/i.test(t)?{state:'genérico'}:{state:'no reconocido'}; }
+    let name=m[1].replace(/^(?:confirmaci[oó]n de pago[\s:.-]*)?(?:yape!?[\s:.-]*)?/i,'').trim();
+    const amount=parseFloat(m[2].replace(',','.'));
+    const c=t.match(RX_CODE);
+    return {state:'ok',name,amount,code:c?c[1]:null};
+  }
+  function amountWords(a){
+    const s=Math.floor(a),c=Math.round((a-s)*100);
+    let out=s===1?'1 sol':s+' soles';
+    if(s===0&&c>0) out='';
+    if(c>0) out+=(out?' con ':'')+c+' céntimos';
+    return out;
+  }
+  function phrase(p,opts){
+    if(p.state==='genérico') return 'Recibiste un Yape';
+    if(p.state!=='ok') return '';
+    const tpl=['Recibiste un Yape de {monto} de {nombre}','Yape de {nombre}, {monto}','{monto} por Yape'][opts.tpl||0];
+    let s=tpl.replace('{monto}',amountWords(p.amount));
+    s=opts.readName===false?s.replace(/\s*(de|,)?\s*\{nombre\},?/,'').replace('{nombre}',''):s.replace('{nombre}',p.name);
+    if(opts.readCode&&p.code) s+='. Código '+p.code.split('').join(' ');
+    return s.trim();
+  }
+  let voice=null;
+  function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/es-PE/i.test(v.lang))||vs.find(v=>/es-(US|MX|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null;}catch(e){}}
+  try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
+  function speak(text,rate,onStart,onEnd){
+    try{
+      if(!('speechSynthesis' in window)||!text){onEnd&&onEnd();return;}
+      const u=new SpeechSynthesisUtterance(text);u.lang=voice?voice.lang:'es-PE';if(voice)u.voice=voice;u.rate=rate||1;
+      u.onstart=onStart;u.onend=onEnd;u.onerror=onEnd;speechSynthesis.cancel();speechSynthesis.speak(u);
+      setTimeout(()=>{if(!speechSynthesis.speaking)onEnd&&onEnd();},6000);
+    }catch(e){onEnd&&onEnd();}
+  }
+
+  // ---------- simulación ----------
+  const fmt=n=>'S/ '+n.toFixed(2);
+  const feedE=document.getElementById('feedE'),feedB=document.getElementById('feedB');
+  let total=47.5,count=3,last='';
+  const seedTx=[['Carlos Men',12.5,'9:12'],['Rosa Hua',30,'9:20'],['Luis Paz',5,'9:33']];
+  function txEl(name,amt,time,isNew,meta){
+    const d=document.createElement('div');d.className='tx'+(isNew?' new':'');
+    d.innerHTML=`<span></span><span class="amt"></span><span class="meta"></span>`;
+    d.children[0].textContent=name;d.children[1].textContent='+ '+fmt(amt);d.children[2].textContent=meta||time;return d;
+  }
+  seedTx.slice().reverse().forEach(([n,a,t])=>{feedE.appendChild(txEl(n,a,t,false,t+' · entregado'));feedB.appendChild(txEl(n,a,t,false,t+' · ejemplo'));});
+
+  const opts=()=>({tpl:+document.getElementById('tpl').value,readCode:document.getElementById('readCode').checked,readName:document.getElementById('readName').checked});
+  const rate=()=>+document.getElementById('rate').value;
+  const speaker=document.getElementById('speaker'),said=document.getElementById('said');
+  function sayOnBocina(text){
+    said.textContent='“'+text+'”';
+    speak(text,rate(),()=>speaker.classList.add('speaking'),()=>speaker.classList.remove('speaking'));
+    speaker.classList.add('speaking');setTimeout(()=>speaker.classList.remove('speaking'),3500);
+  }
+  function sendYape(name,amt){
+    if(!(amt>0))return;
+    const code=String(Math.floor(100+Math.random()*900));
+    const raw=`Yape! ${name} te envió un pago por S/ ${amt.toFixed(2).replace(/\.00$/,'')}. El cód. de seguridad es: ${code}`;
+    const now=new Date(),time=now.toTimeString().slice(0,5);
+    setView('e','e4');setView('b','b2');
+    const banner=document.getElementById('banner');document.getElementById('bText').textContent=raw;banner.classList.add('show');
+    setTimeout(()=>banner.classList.remove('show'),2600);
+    const p=parse(raw);
+    feedE.prepend(txEl(p.name,p.amount,time,true,time+' · enviando…'));
+    const pipe=document.getElementById('pipe');pipe.classList.remove('go');void pipe.offsetWidth;pipe.classList.add('go');
+    setTimeout(()=>{
+      feedE.firstChild.querySelector('.meta').textContent=time+' · entregado';
+      feedB.prepend(txEl(p.name,p.amount,time,true,time+' · cód. '+p.code));
+      while(feedB.children.length>4)feedB.lastChild.remove();while(feedE.children.length>4)feedE.lastChild.remove();
+      total+=p.amount;count++;document.getElementById('total').textContent=fmt(total);document.getElementById('count').textContent=count;
+      const min=parseFloat(document.getElementById('minAmt').value)||0;
+      last=phrase(p,opts());
+      if(p.amount>=min) sayOnBocina(last); else said.textContent='(bajo el mínimo, no se anunció)';
+    },900);
+  }
+  document.getElementById('simForm').addEventListener('submit',e=>{e.preventDefault();
+    sendYape(document.getElementById('simName').value.trim()||'Alguien',parseFloat(document.getElementById('simAmt').value.replace(',','.')));});
+  const names=['Daniela Tor','Jorge Qui','María Cas','Pedro Ram','Lucía Fer','Ana Vil'];
+  document.getElementById('randomBtn').addEventListener('click',()=>{
+    const amts=[1,2,3.5,5,8,10,12.5,15,20,35,50];
+    sendYape(names[Math.random()*names.length|0],amts[Math.random()*amts.length|0]);});
+  document.getElementById('repeatBtn').addEventListener('click',()=>last&&sayOnBocina(last));
+
+  // ---------- lector ----------
+  const samples=[
+    ['Pago recibido','Confirmación de Pago\nYape! Daniela Tor te envió un pago por S/ 5. El cód. de seguridad es: 482'],
+    ['Con céntimos','Yape! Jorge Qui te envió un pago por S/ 12.50'],
+    ['Solicitud (ignorar)','Yape! Rosa Hua te solicita un pago de S/ 30'],
+    ['Formato nuevo','Yape\nRecibiste un yapeo de Luis Paz'],
+    ['Contenido oculto','Sensitive notification content hidden']
+  ];
+  const sw=document.getElementById('samples'),rawIn=document.getElementById('rawIn');
+  samples.forEach(([l,t],i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>{rawIn.value=t;run();};sw.appendChild(b);});
+  const stateMap={ok:['ok','Ingreso detectado'],'genérico':['warn','Yape sin datos: anuncio genérico'],ignorado:['bad','Ignorado'],'no reconocido':['bad','No reconocido'],'vacío':['','Vacío']};
+  function run(){
+    const p=parse(rawIn.value);const [cls,label]=stateMap[p.state];
+    const st=document.getElementById('parseState');st.className='pill '+cls;st.textContent=p.why||label;
+    document.getElementById('oAmt').textContent=p.state==='ok'?fmt(p.amount):'–';
+    document.getElementById('oName').textContent=p.name||'–';
+    document.getElementById('oCode').textContent=p.code||'–';
+    document.getElementById('oSay').textContent=phrase(p,{tpl:0,readCode:false})||'(no dice nada)';
+  }
+  rawIn.addEventListener('input',run);rawIn.value=samples[0][1];run();
+  document.getElementById('speakParsed').addEventListener('click',()=>speak(document.getElementById('oSay').textContent.replace(/^\(.*\)$/,''),1));
+})();
+</script>
