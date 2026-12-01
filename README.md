@@ -1,4 +1,20 @@
+<div align="center">
+
 # SuenaPago
+
+**App Android que anuncia en voz alta cada Yape que recibes.**
+
+![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-UI-4285F4?logo=jetpackcompose&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Target](https://img.shields.io/badge/targetSdk-35-3DDC84)
+![TTS](https://img.shields.io/badge/voz-Text--to--Speech-orange)
+![Tests](https://img.shields.io/badge/tests-unitarios-success)
+![Version](https://img.shields.io/badge/version-0.5.2-blue)
+
+</div>
+
+---
 
 App Android que anuncia en voz alta cada Yape que recibes. Puede leerlos en el mismo celular donde está Yape o enviarlos a otro celular que funciona como **bocina**.
 
@@ -10,10 +26,7 @@ SuenaPago no es una app oficial de Yape ni del BCP. "SuenaPago" es un nombre de 
 
 ## Instalar
 
-APK de release lista para instalar: **`SuenaPago-0.5.0.apk`** (1,6 MB, versión 0.5.0), en esta misma carpeta. Está firmada con la llave propia de SuenaPago y optimizada con R8.
-
-> **Actualizar desde 0.2.0 a 0.4.0:** se instala encima y conserva todo (misma llave).
-> **Si tenías la 0.1.0 o una de prueba por USB**, desinstálala primero. Estaba firmada con otra llave y Android no deja actualizarla encima. Se pierden la vinculación y el historial: vuelve a vincular la bocina.
+El APK **no está en el repositorio**: se compila desde el código (ver [Compilar desde el código](#compilar-desde-el-código)). Está firmado con la llave propia de SuenaPago y optimizado con R8.
 
 1. Copia el APK a cada celular Android (Android 8 o superior).
 2. Ábrelo y permite "Instalar apps desconocidas" cuando el celular lo pida.
@@ -21,8 +34,10 @@ APK de release lista para instalar: **`SuenaPago-0.5.0.apk`** (1,6 MB, versión 
 O desde la Mac, con el celular conectado por USB y la depuración USB activada:
 
 ```bash
-~/Library/Android/sdk/platform-tools/adb install -r ~/Documents/suenapago/SuenaPago-0.5.0.apk
+adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
+
+> **Actualizar:** se instala encima y conserva todo si se firma con la misma llave. Si tenías una versión de prueba por USB, desinstálala primero: estaba firmada con otra llave.
 
 ## Usar
 
@@ -148,7 +163,7 @@ En el emulador Pixel con Android 17 (API 37) y con 19 pruebas unitarias:
 ## Compilar desde el código
 
 ```bash
-cd ~/Documents/suenapago/android
+cd android
 ```
 
 ```bash
