@@ -52,19 +52,20 @@ Cuando todo está listo aparece **"Todo listo"** (o "Escuchando" en la bocina) y
 Detalle de cada pantalla:
 
 ### Celular con Yape (Emisor)
-1. Abre SuenaPago y elige **Emisor**. Desde la versión 0.4.0 este celular **habla por defecto** ("Hablar en este celular": activado).
+1. Abre SuenaPago y elige **Emisor**. Este celular **habla por defecto** ("Hablar en este celular": activado), pero en cuanto abres **"Vincular bocina"** (paso 4) se apaga solo para que el Yape no suene doble: en el celular con Yape y en la bocina. Puedes volver a activarlo con el interruptor de esa pantalla o en Ajustes.
 2. En la lista de control toca **Activar** en "Acceso a notificaciones" y enciende SuenaPago.
    - **Si el interruptor sale gris o bloqueado** (pasa en Android 13+ cuando el APK se instala desde WhatsApp, un navegador o el gestor de archivos): toca **Abrir app** en la fila "¿El interruptor sale gris?", luego **⋮** (arriba a la derecha) y **Permitir ajustes restringidos**. Vuelve y toca Activar.
    - En la lista de control, **"Voz en español"** debe estar en verde. Si no, toca Abrir e instala la voz en español (o instala "Servicios de voz de Google").
 3. Toca **Permitir** en "Batería sin restricciones".
-4. Toca **Ver código**: aparecen un QR y un código de 24 caracteres.
-5. Si no tienes otro celular, enciende "Anunciar también en este celular".
+4. Toca **Mostrar código para conectar**: aparecen un QR y un código de 24 caracteres. Al abrir esta pantalla el celular deja de hablar (ver arriba).
+5. Si no tienes otra bocina, enciende "Hablar en este celular" (en esa pantalla o en Ajustes).
+6. Con una bocina vinculada, toca **Probar bocina** (en la tarjeta "¿Quieres que también suene en otro celular?") para enviarle un aviso de prueba.
 
 ### Celular bocina
 1. Abre SuenaPago y elige **Bocina**.
 2. Toca **Escanear QR** y apunta al QR del Emisor, o escribe el código.
 3. Acepta las notificaciones (aparece un aviso fijo de "Bocina activa") y quita la restricción de batería.
-4. En el Emisor toca **Probar bocina**: la bocina dirá "Prueba de SuenaPago…".
+4. En el Emisor toca **Probar bocina**: la bocina dirá "Prueba de SuenaPago…". La bocina no tiene botón de prueba propio: la prueba siempre sale del Emisor.
 
 Puedes vincular varias bocinas al mismo Emisor. Todas suenan.
 
@@ -158,6 +159,8 @@ En el emulador Pixel con Android 17 (API 37) y con 19 pruebas unitarias:
 - **Android 15 o superior puede ocultar notificaciones con códigos.** Si pasa, la bocina dice "Recibiste un nuevo Yape" sin monto. Desactiva la opción en Ajustes si prefieres silencio.
 - **Xiaomi, Huawei, Oppo y Samsung cierran apps en segundo plano.** Además de "Batería sin restricciones", activa "Inicio automático" (botón en la lista de control). En Xiaomi también conviene bloquear la app en recientes: mantén presionada la tarjeta y toca el candado.
 - **"Forzar detención" desde Ajustes del sistema** detiene la app hasta que la vuelvas a abrir. Es una regla de Android y ninguna app la puede saltar.
+- **El Emisor no sabe si hay una bocina conectada.** Por eso se silencia al abrir "Vincular bocina", aunque nunca llegues a vincular nada. Si el celular con Yape queda mudo, activa "Hablar en este celular".
+- **El relay público está en EE. UU.** `ntfy.sh` corre en servidores de DigitalOcean (Nueva Jersey). Solo ve el nombre del canal, la hora y el tamaño de cada mensaje, no montos ni nombres, pero depende de un tercero. Para no depender de él, usa tu propio servidor.
 - **Límites de ntfy.sh gratuito:** unos 60 avisos seguidos y luego 1 cada 5 s, suficiente para un negocio pequeño. Para más volumen, instala tu propio servidor ntfy.
 
 ## Compilar desde el código
