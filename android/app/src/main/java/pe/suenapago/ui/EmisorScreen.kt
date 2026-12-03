@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -189,6 +190,10 @@ fun PairScreen(a: AppActions) {
     var confirmReset by remember { mutableStateOf(false) }
     val pairing = state.pairing
 
+    // Quien abre esta pantalla va a vincular una bocina: para que el Yape no suene doble
+    // (aquí y en la bocina), este celular deja de hablar. Se puede volver a activar abajo.
+    LaunchedEffect(Unit) { if (prefs.current.speakLocally) prefs.setSpeakLocally(false) }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -221,6 +226,14 @@ fun PairScreen(a: AppActions) {
         }
         if (pairing.server != Pairing.DEFAULT_SERVER) {
             Text("Servidor: ${pairing.server}", style = MaterialTheme.typography.bodySmall)
+        }
+        Section {
+            ToggleRow(
+                "Hablar también en este celular",
+                if (state.speakLocally) "Cada Yape sonará aquí y en la bocina (sonará doble)."
+                else "Apagado: los Yapes solo suenan en la bocina, así no se repiten.",
+                state.speakLocally, prefs::setSpeakLocally,
+            )
         }
         Section {
             Text("Seguridad", style = MaterialTheme.typography.titleMedium)
