@@ -43,6 +43,7 @@ import pe.suenapago.core.Speech
 import pe.suenapago.data.HistoryStore
 import pe.suenapago.data.Mode
 import pe.suenapago.data.Prefs
+import pe.suenapago.emisor.Dispatcher
 import pe.suenapago.emisor.EmisorService
 import pe.suenapago.emisor.YapeListenerService
 import pe.suenapago.speech.Announcer
@@ -168,7 +169,12 @@ fun EmisorScreen(a: AppActions) {
                     "Por ejemplo, un celular viejo en el mostrador. Instala SuenaPago ahí, elige “No, solo quiero que suene aquí” y escanea el código.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(onClick = { a.navigate(Route.PAIR) }) { Text("Mostrar código para conectar") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { a.navigate(Route.PAIR) }) { Text("Mostrar código para conectar") }
+                    if (state.pairing != null) {
+                        OutlinedButton(onClick = { Dispatcher.sendTest(ctx) }) { Text("Probar bocina") }
+                    }
+                }
             }
         }
     }
