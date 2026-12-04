@@ -43,7 +43,17 @@ SuenaPago no es una app oficial de Yape ni del BCP. "SuenaPago" es un nombre de 
   </tr>
 </table>
 
-Los datos de las capturas son ficticios.
+**Celular con Yape (Emisor)**, desde un Motorola:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/13-emisor-todo-listo.png" width="200" alt="Emisor: todo listo" /><br /><sub><b>Todo listo</b><br />el Emisor activo</sub></td>
+    <td align="center"><img src="docs/screenshots/11-emisor-ajustes.png" width="200" alt="Ajustes del Emisor" /><br /><sub><b>Ajustes</b><br />cómo se escucha</sub></td>
+    <td align="center"><img src="docs/screenshots/12-emisor-voz.png" width="200" alt="Voz en el Emisor" /><br /><sub><b>Voz</b><br />código de la voz</sub></td>
+  </tr>
+</table>
+
+Los datos de las capturas son ficticios o están recortados: del celular con Yape solo se muestran pantallas sin nombres ni montos reales.
 
 ---
 
