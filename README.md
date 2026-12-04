@@ -102,6 +102,32 @@ Detalle de cada pantalla:
 
 Puedes vincular varias bocinas al mismo Emisor. Todas suenan.
 
+### Bocina web (iPhone, tablet o computadora)
+Cualquier navegador puede hacer de bocina: la carpeta [`web/`](web/) es una página estática que escucha el mismo canal cifrado que la app y dice cada Yape con la voz del sistema. Sirve para un iPhone, que no puede instalar el APK.
+
+1. Abre la página (ver "Publicar la web" abajo) y escribe el **código de 24 caracteres** que muestra el Emisor en "Mostrar código para conectar". La web no escanea el QR.
+2. Toca **Conectar**. Si recargas la página, toca **Activar sonido**: los navegadores no dejan hablar a una página hasta que la tocas una vez.
+3. En el Emisor toca **Probar bocina** para comprobarlo.
+
+En iPhone conviene **Compartir → Agregar a inicio**: se abre a pantalla completa, como una app. Ajustes de la web: voz del sistema (elige sola la más natural en español), velocidad, cuántas veces lo dice, tono, frase, nombre, frase propia, monto mínimo y pantalla siempre encendida. El historial queda en el navegador (30 días).
+
+Limitaciones: la página tiene que estar **abierta y a la vista**. En iPhone, si bloqueas la pantalla o cambias de app, Safari la congela; al volver se pone al día y lo que llegó queda en la lista (lo de hace más de 10 minutos, sin anunciar). La voz en la nube (Fish Audio) no está en la web: pondría la clave a la vista de cualquiera.
+
+**Publicar la web:** son archivos estáticos y necesitan HTTPS (el cifrado del navegador no funciona sin él, salvo en `localhost`). Sirve cualquier hosting gratuito: GitHub Pages, Netlify o Cloudflare Pages, apuntando a la carpeta `web/`. Para probarla en tu computadora:
+
+```bash
+cd web && python3 -m http.server 8790
+```
+
+Y abre `http://localhost:8790`. Para probar sin el celular con Yape hay un emisor de mentira que publica Yapes cifrados igual que la app:
+
+```bash
+node web/herramientas/emisor-de-prueba.mjs nuevo
+node web/herramientas/emisor-de-prueba.mjs CODIGO --monto 12.50 --nombre "Michael Prueba"
+```
+
+Las pruebas de la web (`node --test web/herramientas/pruebas.mjs`) y la de Android `compatibleConLaWeb` usan el mismo mensaje cifrado, para que la app y la web nunca dejen de entenderse.
+
 ### Ajustes de voz
 - **Nombre de quien te yapea:** solo nombre ("…de Michael"), nombre y apellido ("…de Michael Valdiviezo") o no decirlo.
 - **Tu propia frase (opcional):** escribe lo que quieras con dos huecos fijos que la app rellena sola: `{monto}` ("5 soles") y `{nombre}`. Por ejemplo, `Atención, llegó un yape de {monto} de {nombre}`. Los botones **+ monto** y **+ nombre** los insertan. Vacía, se usa la frase normal.
@@ -230,5 +256,5 @@ El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñ
 1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
 2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
 3. Opcional: widget con el total del día, soporte para Plin.
-4. **Diseño adaptativo en horizontal:** hoy la app solo está pensada para vertical. En modo horizontal cada pantalla debe tener su propio diseño: Hoy, Historial, Ajustes y modo mostrador.
-5. **Versión web para vincular:** un apartado web donde se escribe el código de vinculación (el de 24 caracteres), porque la web no puede escanear el QR. Con ese código se vincula al celular.
+4. **Diseño adaptativo en horizontal:** hecho (riel lateral y dos paneles en Hoy, Historial, Ajustes, Mostrador y Llegada). Falta revisarlo en tablets.
+5. **Versión web para vincular:** hecha como bocina web en [`web/`](web/) (ver "Bocina web"). Falta publicarla en un hosting con HTTPS.
