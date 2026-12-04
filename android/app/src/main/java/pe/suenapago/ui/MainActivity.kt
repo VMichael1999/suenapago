@@ -20,6 +20,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -60,8 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import pe.suenapago.bocina.BocinaService
 import pe.suenapago.core.Pairing
 import pe.suenapago.data.Mode
@@ -72,7 +72,7 @@ import pe.suenapago.emisor.Dispatcher
 import pe.suenapago.emisor.EmisorService
 import pe.suenapago.emisor.YapeListenerService
 
-enum class Route { HOME, PAIR, SETTINGS, DIAGNOSTICS, HISTORY }
+enum class Route { HOME, PAIR, SETTINGS, DIAGNOSTICS, HISTORY, SCAN }
 
 /** Lo que las pantallas pueden pedirle al sistema. */
 interface AppActions {
@@ -80,6 +80,8 @@ interface AppActions {
     fun navigate(r: Route)
     fun back()
     fun chooseMode(m: Mode)
+    /** Corta la conexión y vuelve a elegir Emisor o Bocina. El historial y los ajustes se quedan. */
+    fun unlink()
     fun hasNotificationAccess(): Boolean
     fun openNotificationAccess()
     fun isBatteryUnrestricted(): Boolean
@@ -103,10 +105,6 @@ class MainActivity : ComponentActivity(), AppActions {
     override val refreshTick: Int get() = tick
 
     private var pendingScan: ((String) -> Unit)? = null
-    private val scanLauncher = registerForActivityResult(ScanContract()) { res ->
-        res.contents?.let { pendingScan?.invoke(it) }
-        pendingScan = null
-    }
     private val notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     /** Aviso breve propio (reemplaza al Toast del sistema). */
@@ -183,25 +181,48 @@ class MainActivity : ComponentActivity(), AppActions {
         val mostrador = state.kioskMode && ruta == Route.HOME && (state.mode == Mode.EMISOR || (state.mode == Mode.BOCINA && state.pairing != null))
         val conBarra = state.mode != Mode.NONE && !mostrador && ruta in listOf(Route.HOME, Route.HISTORY, Route.SETTINGS)
 
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (mostrador) {
-                    MostradorScreen()
-                } else when (ruta) {
-                    Route.HOME -> when (state.mode) {
-                        Mode.NONE -> WelcomeScreen(this@MainActivity)
-                        Mode.EMISOR -> EmisorScreen(this@MainActivity)
-                        Mode.BOCINA -> BocinaScreen(this@MainActivity)
-                    }
-                    Route.PAIR -> PairScreen(this@MainActivity)
-                    Route.SETTINGS -> SettingsScreen(this@MainActivity)
-                    Route.DIAGNOSTICS -> DiagnosticsScreen(this@MainActivity)
-                    Route.HISTORY -> HistoryScreen(this@MainActivity, emisor = state.mode == Mode.EMISOR)
+        val ir: (Route) -> Unit = { destino ->
+            stack.clear(); stack.add(Route.HOME)
+            if (destino != Route.HOME) stack.add(destino)
+        }
+        val pantalla: @Composable () -> Unit = {
+            if (mostrador) {
+                MostradorScreen()
+            } else when (ruta) {
+                Route.HOME -> when (state.mode) {
+                    Mode.NONE -> WelcomeScreen(this@MainActivity)
+                    Mode.EMISOR -> EmisorScreen(this@MainActivity)
+                    Mode.BOCINA -> BocinaScreen(this@MainActivity)
                 }
+                Route.PAIR -> PairScreen(this@MainActivity)
+                Route.SETTINGS -> SettingsScreen(this@MainActivity)
+                Route.DIAGNOSTICS -> Centrado { DiagnosticsScreen(this@MainActivity) }
+                Route.HISTORY -> HistoryScreen(this@MainActivity, emisor = state.mode == Mode.EMISOR)
+                Route.SCAN -> EscanerScreen(
+                    this@MainActivity,
+                    valido = { Pairing.parse(it, state.server) != null },
+                    onListo = { txt ->
+                        // Si la app se recreó (p. ej. al girar), el pedido original se perdió: vincular igual.
+                        val cb = pendingScan ?: { t: String -> link(t, state.server); Unit }
+                        pendingScan = null
+                        back()
+                        cb(txt)
+                    },
+                    onEscribir = { code -> link(code, state.server).also { if (it) { pendingScan = null; back() } } },
+                )
             }
-            if (conBarra) BarraInferior(ruta) { destino ->
-                stack.clear(); stack.add(Route.HOME)
-                if (destino != Route.HOME) stack.add(destino)
+        }
+
+        // En horizontal la navegación va a la izquierda: el alto es lo que más escasea.
+        if (esAncha()) {
+            Row(Modifier.fillMaxSize()) {
+                if (conBarra) RielLateral(ruta, ir)
+                Box(Modifier.weight(1f).fillMaxHeight()) { pantalla() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { pantalla() }
+                if (conBarra) BarraInferior(ruta, ir)
             }
         }
     }
@@ -230,7 +251,7 @@ class MainActivity : ComponentActivity(), AppActions {
             llegada = e
             // Siempre se cierra: con tope de espera, y también si otro Yape cancela esta espera.
             try {
-                withTimeoutOrNull(25_000) { announcer.speaking.first { !it } }
+                withTimeoutOrNull(15_000) { announcer.speaking.first { !it } }
                 delay((2_500 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
             } finally {
                 if (llegada?.id == e.id) llegada = null
@@ -283,6 +304,19 @@ class MainActivity : ComponentActivity(), AppActions {
         if (!canPostNotifications()) requestPostNotifications()
     }
 
+    override fun unlink() {
+        val prefs = Prefs.get(this)
+        when (prefs.current.mode) {
+            Mode.BOCINA -> BocinaService.stop(this)
+            Mode.EMISOR -> { Dispatcher.cancelHeartbeat(this); EmisorService.stop(this) }
+            Mode.NONE -> Unit
+        }
+        prefs.setPairing(null)
+        prefs.setMode(Mode.NONE)
+        stack.clear(); stack.add(Route.HOME)
+        toast("Desvinculado. Tu historial se quedó guardado.")
+    }
+
     override fun hasNotificationAccess() = YapeListenerService.hasAccess(this)
 
     override fun openNotificationAccess() {
@@ -319,13 +353,7 @@ class MainActivity : ComponentActivity(), AppActions {
 
     override fun scanQr(onResult: (String) -> Unit) {
         pendingScan = onResult
-        scanLauncher.launch(
-            ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Apunta al código QR que muestra el Emisor")
-                .setBeepEnabled(false)
-                .setOrientationLocked(false)
-        )
+        stack.add(Route.SCAN)
     }
 
     override fun link(input: String, server: String): Boolean {

@@ -18,6 +18,9 @@ object CloudVoice {
     private const val MAX_CACHE_FILES = 120
     private const val CONNECT_MS = 4_000
     private const val READ_MS = 8_000
+    /** Tras quedarse sin créditos, cuánto esperar antes de volver a probar la voz en la nube. */
+    private const val PAUSA_MS = 15 * 60_000L
+    @Volatile private var pausaHasta = 0L
 
     /** Último motivo de fallo, para mostrarlo en Ajustes (sin datos sensibles). */
     @Volatile var lastError: String? = null
@@ -45,6 +48,9 @@ object CloudVoice {
         // Con Fish Audio se puede pegar el enlace de la voz (fish.audio/m/…): se toma el identificador.
         val voiceId = if (fish) fishId(voiceRaw) else voiceRaw
         cached(ctx, voiceId, text)?.let { lastError = null; return it }
+        // Sin créditos o clave mala: no se insiste en cada Yape (sería esperar en vano); se usa la voz
+        // del celular y se vuelve a intentar pasado un rato, por si recargaste créditos.
+        if (System.currentTimeMillis() < pausaHasta) return null
         val out = File(dir(ctx), key(voiceId, text) + ".mp3")
         return try {
             val url = URL(if (fish) "https://api.fish.audio/v1/tts"
@@ -63,10 +69,12 @@ object CloudVoice {
             if (code !in 200..299) {
                 lastError = when (code) {
                     401, 403 -> "La clave no es válida"
+                    402 -> "Se acabaron los créditos del servicio de voz"
                     404, 422 -> "No se encontró esa voz"
                     429 -> "Se acabó el límite de tu plan"
                     else -> "El servicio respondió con error $code"
                 }
+                if (code == 401 || code == 402 || code == 403 || code == 429) pausaHasta = System.currentTimeMillis() + PAUSA_MS
                 c.disconnect()
                 return null
             }
@@ -75,6 +83,7 @@ object CloudVoice {
             c.disconnect()
             if (tmp.length() == 0L || !tmp.renameTo(out)) { tmp.delete(); lastError = "Audio vacío"; return null }
             lastError = null
+            pausaHasta = 0L
             trim(ctx)
             out
         } catch (e: Exception) {

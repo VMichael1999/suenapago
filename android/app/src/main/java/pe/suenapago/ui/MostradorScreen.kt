@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -70,34 +71,21 @@ fun MostradorScreen() {
         else -> Lamp.OK to if (state.mode == Mode.BOCINA) "Escuchando" else "Activo"
     }
 
-    Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 26.dp, top = 16.dp, bottom = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Lampara(lamp, palabra, Modifier.weight(1f), grande = true)
-            BotonIcono(Ico.CERRAR, "Salir del modo mostrador", { prefs.setKioskMode(false) })
-        }
-
-        Column(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // En espera el vúmetro se apaga a gris oscuro; al hablar se enciende.
-            Vumetro(
-                if (speaking) VuEstado.HABLANDO else VuEstado.MUDO,
-                barras = 9, alto = 92.dp, ancho = 13.dp, espacio = 11.dp, colorMudo = Palette.Surf3, factorMudo = 0.9f,
-            )
-            Ceja("Total de hoy · ${hoy.size} ${if (hoy.size == 1) "Yape" else "Yapes"}", Palette.Ink3, Modifier.padding(top = 26.dp), size = 13f)
-            MontoTexto(
-                Speech.money(total).removePrefix("S/").trim(),
-                MaterialTheme.typography.displayMedium.copy(fontSize = 88.sp, lineHeight = 88.sp), modifier = Modifier.padding(top = 10.dp),
-            )
-            Text(
-                if (speaking) "Diciendo un Yape…" else "Esperando Yapes", Modifier.padding(top = 10.dp), textAlign = TextAlign.Center,
-                color = if (speaking) Palette.Ac2 else Palette.Ink2,
-                style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = (-0.02).em),
-            )
-        }
-
+    val vumetro: @Composable (Boolean) -> Unit = { bajo ->
+        // En espera el vúmetro se apaga a gris oscuro; al hablar se enciende.
+        Vumetro(
+            if (speaking) VuEstado.HABLANDO else VuEstado.MUDO,
+            barras = 9, alto = if (bajo) 64.dp else 92.dp, ancho = 13.dp, espacio = 11.dp, colorMudo = Palette.Surf3, factorMudo = 0.9f,
+        )
+    }
+    val estado: @Composable (Modifier) -> Unit = { m ->
+        Text(
+            if (speaking) "Diciendo un Yape…" else "Esperando Yapes", m, textAlign = TextAlign.Center,
+            color = if (speaking) Palette.Ac2 else Palette.Ink2,
+            style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = (-0.02).em),
+        )
+    }
+    val ultimoYRepetir: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ultimo != null) {
                 UltimoYape(
@@ -110,6 +98,57 @@ fun MostradorScreen() {
                 estilo = EstiloBoton.SOFT, icono = Ico.REPETIR, enabled = last != null,
             )
         }
+    }
+
+    if (esAncha()) {
+        // Horizontal (el celular apoyado de lado): a la izquierda la cifra, enorme; a la derecha
+        // el estado, el último Yape y repetir, al alcance del pulgar.
+        Row(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Column(
+                Modifier.weight(1.25f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                vumetro(true)
+                Ceja("Total de hoy · ${hoy.size} ${if (hoy.size == 1) "Yape" else "Yapes"}", Palette.Ink3, Modifier.padding(top = 18.dp), size = 13f)
+                MontoTexto(
+                    Speech.money(total).removePrefix("S/").trim(),
+                    MaterialTheme.typography.displayMedium.copy(fontSize = 96.sp, lineHeight = 96.sp), modifier = Modifier.padding(top = 6.dp),
+                )
+                estado(Modifier.padding(top = 6.dp))
+            }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Lampara(lamp, palabra, Modifier.weight(1f), grande = true)
+                    BotonIcono(Ico.CERRAR, "Salir del modo mostrador", { prefs.setKioskMode(false) })
+                }
+                Spacer(Modifier.weight(1f))
+                ultimoYRepetir()
+            }
+        }
+        return
+    }
+
+    Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 26.dp, top = 16.dp, bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Lampara(lamp, palabra, Modifier.weight(1f), grande = true)
+            BotonIcono(Ico.CERRAR, "Salir del modo mostrador", { prefs.setKioskMode(false) })
+        }
+
+        Column(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            vumetro(false)
+            Ceja("Total de hoy · ${hoy.size} ${if (hoy.size == 1) "Yape" else "Yapes"}", Palette.Ink3, Modifier.padding(top = 26.dp), size = 13f)
+            MontoTexto(
+                Speech.money(total).removePrefix("S/").trim(),
+                MaterialTheme.typography.displayMedium.copy(fontSize = 88.sp, lineHeight = 88.sp), modifier = Modifier.padding(top = 10.dp),
+            )
+            estado(Modifier.padding(top = 10.dp))
+        }
+
+        ultimoYRepetir()
         Spacer(Modifier.height(0.dp))
     }
 }

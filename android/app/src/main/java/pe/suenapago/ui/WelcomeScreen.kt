@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -36,7 +37,7 @@ import pe.suenapago.data.Mode
 @Composable
 fun WelcomeScreen(a: AppActions) {
     val hasYape = a.isYapeInstalled()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val intro: @Composable () -> Unit = {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp)) {
             Vumetro(VuEstado.REPOSO, barras = 7, alto = 56.dp, ancho = 10.dp, espacio = 9.dp, alInicio = true)
             Text(
@@ -53,7 +54,9 @@ fun WelcomeScreen(a: AppActions) {
                 style = TextStyle(fontFamily = Texto, fontSize = 15.5.sp, lineHeight = 24.8.sp),
             )
         }
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 38.dp)) {
+    }
+    val eleccion: @Composable (Dp) -> Unit = { arriba ->
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = arriba)) {
             Text(
                 "¿En este celular tienes Yape?", Modifier.padding(start = 4.dp, bottom = 14.dp), color = Palette.Ink,
                 style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.01).em),
@@ -69,11 +72,24 @@ fun WelcomeScreen(a: AppActions) {
                 ) { a.chooseMode(Mode.BOCINA) }
             }
         }
+    }
+    val aviso: @Composable () -> Unit = {
         Text(
             "SuenaPago no es una app oficial de Yape ni del BCP. No pide tu clave ni mueve tu dinero: solo lee el aviso que te llega y lo dice en voz alta.",
             Modifier.padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 40.dp), color = Palette.Ink2,
             style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp, lineHeight = 20.6.sp),
         )
+    }
+
+    if (esAncha()) {
+        // Horizontal: la presentación a la izquierda y la pregunta a la derecha, sin desplazarse.
+        DosPaneles(izquierda = { intro(); aviso() }, derecha = { eleccion(28.dp) })
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            intro()
+            eleccion(38.dp)
+            aviso()
+        }
     }
 }
 

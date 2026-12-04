@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110F14">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SuenaPago">
+<meta name="description" content="Bocina web de SuenaPago: escucha en voz alta los Yapes que recibe tu celular.">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilos.css">
+<title>SuenaPago · Bocina web</title>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- Íconos: los mismos trazos que la app (ui/Iconos.kt). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"/><path d="M19.4 14a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3.3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3.3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 2.8 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-bocina" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5V4.5z"/></symbol>
+    <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-teclado" viewBox="0 0 24 24"><path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 2.8l7 2.8v5.6c0 4.4-2.9 8.2-7 9.4-4.1-1.2-7-5-7-9.4V5.6l7-2.8z"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5L22 20H2L12 3.5z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-celular" viewBox="0 0 24 24"><path d="M9 2h6a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z"/><path d="M11 18.5h2"/></symbol>
+  </defs>
+</svg>
+
+<!-- ───────────── Vincular ───────────── -->
+<main id="vista-vincular" class="vista" hidden>
+  <header class="barra">
+    <div class="marca"><img src="icono-192.png" alt="" width="30" height="30"><span>SuenaPago</span><em>web</em></div>
+  </header>
+
+  <div class="vincular">
+    <section class="intro">
+      <p class="sobre">Bocina web</p>
+      <h1>Escucha tus Yapes desde el navegador</h1>
+      <p class="bajada">Esta página dice en voz alta cada Yape que recibe el celular con Yape. Funciona en iPhone, en una tablet o en la computadora de la caja.</p>
+
+      <ol class="pasos">
+        <li><span>1</span><div><b>En el celular con Yape</b> abre SuenaPago.</div></li>
+        <li><span>2</span><div>Toca <b>“Mostrar código para conectar”</b>.</div></li>
+        <li><span>3</span><div>Escribe aquí las <b>24 letras y números</b> que salen debajo del cuadro.</div></li>
+      </ol>
+    </section>
+
+    <form id="form-vincular" class="tarjeta" autocomplete="off" novalidate>
+      <label for="codigo" class="etiqueta">Código de vinculación</label>
+      <input id="codigo" name="codigo" class="campo campo-codigo" type="text" inputmode="text"
+             autocapitalize="characters" autocorrect="off" spellcheck="false"
+             placeholder="ABCD-EFGH-IJKL-MNOP-QRST-UVWX" aria-describedby="codigo-ayuda codigo-error">
+      <p id="codigo-ayuda" class="ayuda"><span id="contador">0</span> de 24 · Da igual mayúsculas, minúsculas o guiones.</p>
+      <p id="codigo-error" class="error" role="alert" hidden></p>
+
+      <details class="avanzado">
+        <summary>Servidor (avanzado)</summary>
+        <input id="servidor" class="campo" type="url" inputmode="url" spellcheck="false" placeholder="https://ntfy.sh">
+        <p class="ayuda">Déjalo vacío salvo que el celular con Yape use otro servidor.</p>
+      </details>
+
+      <button class="boton primario" type="submit" id="conectar" disabled>
+        <svg class="ico"><use href="#i-teclado"/></svg>Conectar
+      </button>
+
+      <p class="nota"><svg class="ico"><use href="#i-escudo"/></svg>El código no sale de este navegador. Los Yapes viajan cifrados: el servidor no ve montos ni nombres.</p>
+    </form>
+  </div>
+</main>
+
+<!-- ───────────── Bocina ───────────── -->
+<main id="vista-bocina" class="vista" hidden>
+  <header class="barra">
+    <div class="marca"><img src="icono-192.png" alt="" width="30" height="30"><span>SuenaPago</span><em>web</em></div>
+    <div class="barra-der">
+      <div id="lampara" class="lampara" data-estado="off" role="status" aria-live="polite"><i></i><span>Conectando…</span></div>
+      <button class="boton-icono" id="abrir-ajustes" aria-label="Ajustes"><svg class="ico"><use href="#i-ajustes"/></svg></button>
+    </div>
+  </header>
+
+  <section id="activar" class="hero hero-ac" hidden>
+    <div class="medalla"><svg class="ico"><use href="#i-bocina"/></svg></div>
+    <div class="hero-texto">
+      <h2>Toca para activar el sonido</h2>
+      <p>Los navegadores no dejan hablar a una página hasta que la tocas una vez.</p>
+    </div>
+    <button class="boton primario" id="boton-activar"><svg class="ico"><use href="#i-bocina"/></svg>Activar sonido</button>
+  </section>
+
+  <section id="aviso" class="hero hero-warn" hidden>
+    <div class="medalla"><svg class="ico"><use href="#i-alerta"/></svg></div>
+    <div class="hero-texto"><h2 id="aviso-titulo"></h2><p id="aviso-cuerpo"></p></div>
+  </section>
+
+  <div class="paneles">
+    <div class="panel">
+      <section class="tarjeta total">
+        <div class="total-cab"><span class="sobre">Total de hoy</span><span id="total-cuantos" class="cuantos">0 Yapes</span></div>
+        <div class="total-monto"><small>S/</small><span id="total-monto">0.00</span></div>
+        <div id="barras" class="barras" aria-hidden="true"></div>
+        <div id="ultimo" class="ultimo" hidden></div>
+      </section>
+
+      <div class="acciones">
+        <button class="boton suave" id="probar"><svg class="ico"><use href="#i-play"/></svg>Probar voz</button>
+        <button class="boton suave" id="repetir" disabled><svg class="ico"><use href="#i-repetir"/></svg>Repetir último</button>
+      </div>
+
+      <p id="emisor" class="emisor" hidden><svg class="ico"><use href="#i-celular"/></svg><span></span></p>
+      <p class="consejo">Deja esta pestaña abierta y a la vista. En iPhone, si bloqueas la pantalla o cambias de app, la página deja de escuchar; al volver, lo que llegó queda en la lista.</p>
+    </div>
+
+    <div class="panel">
+      <div class="lista-cab"><span class="sobre">Lo de hoy</span></div>
+      <ul id="lista" class="lista"></ul>
+      <div id="vacio" class="vacio">
+        <div class="vacio-anillo"><svg class="ico"><use href="#i-bocina"/></svg></div>
+        <p><b>Esperando Yapes</b><br>Cuando llegue uno lo vas a escuchar y aparecerá aquí.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ───────────── Llegada de un Yape (igual que ui/LlegadaScreen.kt; app.js la arma) ───────────── -->
+<div id="llegada" class="llegada" hidden role="alertdialog" aria-live="assertive"></div>
+
+<!-- ───────────── Ajustes ───────────── -->
+<dialog id="ajustes" class="hoja" aria-labelledby="ajustes-titulo">
+  <form method="dialog" class="hoja-cuerpo">
+    <div class="hoja-cab">
+      <h2 id="ajustes-titulo">Ajustes</h2>
+      <button class="boton-icono" value="cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+    </div>
+
+    <p class="grupo-titulo">Voz</p>
+    <div class="grupo">
+      <label class="fila"><span id="a-voz-sistema">Voz</span><select id="a-voz"></select></label>
+      <label class="fila"><span>Velocidad <output id="a-velocidad-valor"></output></span><input id="a-velocidad" type="range" min="0.6" max="1.6" step="0.1"></label>
+      <div class="fila"><span>Cuántas veces lo dice</span>
+        <div class="pildoras" role="radiogroup" aria-label="Cuántas veces lo dice">
+          <label><input type="radio" name="a-repetir" value="1"><span>1</span></label>
+          <label><input type="radio" name="a-repetir" value="2"><span>2</span></label>
+          <label><input type="radio" name="a-repetir" value="3"><span>3</span></label>
+        </div>
+      </div>
+      <label class="fila"><span>Tono antes de hablar</span><input id="a-tono" type="checkbox" class="interruptor"></label>
+    </div>
+
+    <p class="grupo-titulo" id="titulo-nube" hidden>Voz en la nube · <span id="a-proveedor"></span></p>
+    <div class="grupo" id="grupo-nube" hidden>
+      <label class="fila columna"><span id="a-voz-nube-etiqueta">Enlace o código de la voz</span>
+        <input id="a-voz-nube" class="campo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <small class="ayuda">La clave está guardada en el servidor (.env); aquí solo va la voz. Se guarda en este navegador.</small>
+      </label>
+      <div class="fila columna">
+        <p id="a-nube-estado" class="nube-estado" role="status"></p>
+        <small class="ayuda">Usa solo voces que tengas derecho a usar. Cada frase nueva se pide una vez y se guarda; si falla o no hay internet, habla la voz del navegador.</small>
+        <button type="button" class="enlace" id="a-borrar-audios">Borrar audios guardados</button>
+      </div>
+    </div>
+
+    <p class="grupo-titulo">Qué dice</p>
+    <div class="grupo">
+      <label class="fila"><span>Frase</span><select id="a-plantilla">
+        <option value="completa">Recibiste un Yape de 5 soles de Michael</option>
+        <option value="corta">Yape de Michael, 5 soles</option>
+        <option value="monto">5 soles por Yape</option>
+      </select></label>
+      <label class="fila"><span>Nombre</span><select id="a-nombre">
+        <option value="completo">Nombre y apellido</option>
+        <option value="nombre">Solo nombre</option>
+        <option value="ninguno">No decir el nombre</option>
+      </select></label>
+      <label class="fila columna"><span>Tu propia frase (opcional)</span>
+        <input id="a-propia" class="campo" type="text" placeholder="Ej.: Llegaron {monto} de {nombre}">
+        <small class="ayuda">Usa {monto} y {nombre}. Si la llenas, reemplaza a la frase de arriba.</small>
+      </label>
+      <label class="fila"><span>Decir el código de seguridad</span><input id="a-codigo" type="checkbox" class="interruptor"></label>
+      <label class="fila"><span>Anunciar desde (S/)</span><input id="a-minimo" class="campo campo-chico" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    </div>
+
+    <p class="grupo-titulo">Pantalla</p>
+    <div class="grupo">
+      <label class="fila" id="fila-pantalla"><span>Mantener la pantalla encendida</span><input id="a-pantalla" type="checkbox" class="interruptor"></label>
+    </div>
+
+    <p class="grupo-titulo">Conexión</p>
+    <div class="grupo">
+      <div class="fila"><span>Código</span><code id="a-vinculo"></code></div>
+      <div class="fila"><span>Servidor</span><code id="a-servidor"></code></div>
+      <button type="button" class="fila fila-boton" id="desvincular">
+        <span><b>Desvincular este navegador</b><small>Para usar otro código. Tu historial y tus ajustes se quedan.</small></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg>
+      </button>
+    </div>
+
+    <div class="hoja-botones">
+      <button class="boton suave" type="button" id="a-probar"><svg class="ico"><use href="#i-play"/></svg>Probar esta voz</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p class="noscript">SuenaPago necesita JavaScript para escuchar los Yapes.</p></noscript>
+</body>
+</html>

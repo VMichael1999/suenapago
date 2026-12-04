@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -94,6 +95,8 @@ fun LlegadaScreen(entrada: HistoryEntry, totalHoy: Long, frase: String, onClose:
     ) {
         val h = maxHeight
         val w = maxWidth
+        // En horizontal el vúmetro (y sus ondas) va a la izquierda y el monto a la derecha.
+        val ancha = esAncha()
 
         // Tres aros que se expanden desde el aparato: la onda de sonido (1.8 s, desfasados 600 ms).
         if (!reducido) {
@@ -103,7 +106,8 @@ fun LlegadaScreen(entrada: HistoryEntry, totalHoy: Long, frase: String, onClose:
                 val p = ((fase - i * 600f / 1800f) % 1f + 1f) % 1f
                 val e = EaseAro.transform(p)
                 Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.38f - 110.dp).size(220.dp)
+                    (if (ancha) Modifier.align(Alignment.TopStart).offset(x = 32.dp + (w - 64.dp) * (1.1f / 2.4f / 2f) - 110.dp, y = h * 0.5f - 110.dp)
+                    else Modifier.align(Alignment.TopCenter).offset(y = h * 0.38f - 110.dp)).size(220.dp)
                         .scale(0.5f + 1.6f * e).alpha(0.75f * (1f - e))
                         .border(2.dp, Palette.Ac.copy(alpha = 0.55f), CircleShape),
                 )
@@ -112,13 +116,7 @@ fun LlegadaScreen(entrada: HistoryEntry, totalHoy: Long, frase: String, onClose:
             repeat(7) { i -> Moneda(i, w, h) }
         }
 
-        Column(
-            Modifier.fillMaxSize().padding(40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Vumetro(VuEstado.HABLANDO, barras = 7, alto = 64.dp, ancho = 9.dp, espacio = 8.dp)
-            Box(Modifier.size(34.dp))
+        val textos: @Composable () -> Unit = {
             SubeSuave(100, reducido) { Ceja("Te yapearon", Palette.Ac2, size = 13f) }
             Box(Modifier.padding(top = 14.dp, bottom = 10.dp).graphicsLayer { scaleX = 0.72f + 0.28f * monto.value; scaleY = scaleX; alpha = monto.value.coerceIn(0f, 1f) }) {
                 if (entrada.hidden) Text("S/ ?", style = MaterialTheme.typography.displayLarge, color = Palette.Ink)
@@ -133,8 +131,27 @@ fun LlegadaScreen(entrada: HistoryEntry, totalHoy: Long, frase: String, onClose:
             SubeSuave(320, reducido) {
                 Text(
                     "${hhmm(entrada.ts)} · total de hoy ${Speech.money(totalHoy).removePrefix("S/").trim()}",
-                    Modifier.padding(top = 22.dp), color = Palette.Ink3, style = TextStyle(fontFamily = Texto, fontSize = 13.5.sp),
+                    Modifier.padding(top = if (ancha) 14.dp else 22.dp), color = Palette.Ink3, style = TextStyle(fontFamily = Texto, fontSize = 13.5.sp),
                 )
+            }
+        }
+
+        if (ancha) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.1f), contentAlignment = Alignment.Center) {
+                    Vumetro(VuEstado.HABLANDO, barras = 7, alto = 64.dp, ancho = 9.dp, espacio = 8.dp)
+                }
+                Column(Modifier.weight(1.3f), horizontalAlignment = Alignment.CenterHorizontally) { textos() }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Vumetro(VuEstado.HABLANDO, barras = 7, alto = 64.dp, ancho = 9.dp, espacio = 8.dp)
+                Box(Modifier.size(34.dp))
+                textos()
             }
         }
     }

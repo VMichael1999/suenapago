@@ -1,5 +1,8 @@
 package pe.suenapago.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +41,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pe.suenapago.bocina.BocinaService
 import pe.suenapago.core.NameMode
 import pe.suenapago.core.Speech
 import pe.suenapago.core.SpeechTemplate
@@ -62,9 +64,20 @@ fun SettingsScreen(a: AppActions) {
     val prefs = Prefs.get(ctx)
     val s by prefs.state.collectAsStateWithLifecycle()
     var advanced by remember { mutableStateOf(false) }
+    var unlinking by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Nav("Ajustes", onBack = a::back)
+    if (unlinking) Hoja("¿Desvincular este celular?", { unlinking = false }) {
+        HojaTexto(
+            (if (s.mode == Mode.EMISOR) "Las bocinas conectadas dejarán de anunciar tus Yapes. Si vuelves a usarlo para recibir Yapes, se crea un código nuevo y hay que conectarlas otra vez."
+            else "Esta bocina dejará de anunciar Yapes hasta que la conectes con un código.") +
+                " Tu historial y tus ajustes se quedan guardados.",
+        )
+        Boton("Sí, desvincular", { unlinking = false; a.unlink() }, estilo = EstiloBoton.MAL)
+        Spacer(Modifier.height(10.dp))
+        Boton("Cancelar", { unlinking = false }, estilo = EstiloBoton.LINEA)
+    }
+
+    val escucha: @Composable ColumnScope.() -> Unit = {
 
         Grupo("Cómo se escucha", arriba = 20.dp) {
             Caja {
@@ -124,6 +137,8 @@ fun SettingsScreen(a: AppActions) {
             }
         }
 
+    }
+    val resto: @Composable ColumnScope.() -> Unit = {
         VozGrupo(s, prefs)
 
         if (s.mode == Mode.BOCINA) {
@@ -134,6 +149,16 @@ fun SettingsScreen(a: AppActions) {
                         derecha = { AppSwitch(s.keepScreenOn, prefs::setKeepScreenOn) },
                     )
                 }
+            }
+        }
+
+        Grupo("Conexión") {
+            Caja {
+                FilaAjuste(
+                    Ico.ENLACE, "Desvincular este celular",
+                    if (s.mode == Mode.EMISOR) "Las bocinas conectadas dejan de sonar" else "Para conectarla con otro código",
+                    chevron = true, onClick = { unlinking = true },
+                )
             }
         }
 
@@ -162,6 +187,20 @@ fun SettingsScreen(a: AppActions) {
             Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 32.dp), color = Palette.Ink3,
             style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp),
         )
+    }
+
+    if (esAncha()) {
+        // Horizontal: a la izquierda cómo suena (lo que más se toca); a la derecha voz, pantalla y ayuda.
+        DosPaneles(
+            izquierda = { Nav("Ajustes", onBack = a::back); escucha() },
+            derecha = { Spacer(Modifier.height(50.dp)); resto() },
+        )
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Nav("Ajustes", onBack = a::back)
+            escucha()
+            resto()
+        }
     }
 }
 
@@ -295,12 +334,6 @@ private fun AdvancedSettings(a: AppActions) {
                 warning = "Se borrará la conexión actual.",
                 open = confirm == "mode", onOpen = { confirm = "mode" }, onCancel = { confirm = null },
             ) { a.chooseMode(other); confirm = null }
-            if (s.mode == Mode.BOCINA && s.pairing != null) {
-                ConfirmButton("Desconectar del celular con Yape", "Esta bocina dejará de sonar hasta que la conectes otra vez.",
-                    confirm == "unlink", { confirm = "unlink" }, { confirm = null }) {
-                    BocinaService.stop(ctx); prefs.setPairing(null); confirm = null
-                }
-            }
             ConfirmButton("Borrar todo el historial", "Se borrarán todos los Yapes guardados. No se puede deshacer.",
                 confirm == "clear", { confirm = "clear" }, { confirm = null }) {
                 HistoryStore.get(ctx).clear(); confirm = null

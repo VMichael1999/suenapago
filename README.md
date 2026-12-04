@@ -102,6 +102,35 @@ Detalle de cada pantalla:
 
 Puedes vincular varias bocinas al mismo Emisor. Todas suenan.
 
+### Bocina web (iPhone, tablet o computadora)
+Cualquier navegador puede hacer de bocina: la carpeta [`web/`](web/) es una página que escucha el mismo canal cifrado que la app y dice cada Yape con la voz del sistema o con tu voz en la nube. Sirve para un iPhone, que no puede instalar el APK.
+
+1. Abre la página (ver "Publicar la web" abajo) y escribe el **código de 24 caracteres** que muestra el Emisor en "Mostrar código para conectar". La web no escanea el QR.
+2. Toca **Conectar**. Si recargas la página, toca **Activar sonido**: los navegadores no dejan hablar a una página hasta que la tocas una vez.
+3. En el Emisor toca **Probar bocina** para comprobarlo.
+4. Para usar otro código: **Ajustes → Conexión → Desvincular este navegador**. Vuelve a la pantalla del código; el historial y los ajustes se quedan.
+
+En iPhone conviene **Compartir → Agregar a inicio**: se abre a pantalla completa, como una app. Ajustes de la web: voz del sistema (elige sola la más natural en español), velocidad, cuántas veces lo dice, tono, frase, nombre, frase propia, monto mínimo y pantalla siempre encendida. El historial queda en el navegador (30 días).
+
+Limitaciones: la página tiene que estar **abierta y a la vista**. En iPhone, si bloqueas la pantalla o cambias de app, Safari la congela; al volver se pone al día y lo que llegó queda en la lista (lo de hace más de 10 minutos, sin anunciar).
+
+**Voz en la nube en la web:** igual que en la app. La clave sigue en el `.env` de la raíz y **nunca llega al navegador**: la página la usa a través de [`web/servidor.mjs`](web/servidor.mjs), un servidor pequeño de Node (sin dependencias) que lee el `.env`, pide el audio a Fish Audio o ElevenLabs y lo devuelve. En **Ajustes → Voz en la nube** de la web solo se pega el código (o el enlace) de la voz; vacío, usa el `VOICE_ID` del `.env`. Cada frase se guarda en el servidor y en el navegador, así que solo la primera vez gasta créditos. Si falla la clave, se acaban los créditos o no hay internet, habla la voz del sistema y el motivo aparece en Ajustes.
+
+```bash
+node web/servidor.mjs
+```
+
+Y abre `http://localhost:8790`. Para usarla desde el iPhone en la misma red: `HOST=0.0.0.0 node web/servidor.mjs` (ojo: fuera de `localhost` el navegador exige HTTPS).
+
+**Publicar la web:** necesita HTTPS (el cifrado del navegador no funciona sin él, salvo en `localhost`). Con voz en la nube hay que publicarla en un hosting que ejecute Node (Render, Railway, Fly.io o un VPS) y poner la clave como variable de entorno del hosting, nunca en el repositorio. Sin voz en la nube basta un hosting estático gratuito (GitHub Pages, Netlify, Cloudflare Pages) apuntando a `web/`: la página detecta que no hay servidor y usa la voz del sistema. Para probar sin el celular con Yape hay un emisor de mentira que publica Yapes cifrados igual que la app:
+
+```bash
+node web/herramientas/emisor-de-prueba.mjs nuevo
+node web/herramientas/emisor-de-prueba.mjs CODIGO --monto 12.50 --nombre "Michael Prueba"
+```
+
+Las pruebas de la web (`node --test web/herramientas/pruebas.mjs`) y la de Android `compatibleConLaWeb` usan el mismo mensaje cifrado, para que la app y la web nunca dejen de entenderse.
+
 ### Ajustes de voz
 - **Nombre de quien te yapea:** solo nombre ("…de Michael"), nombre y apellido ("…de Michael Valdiviezo") o no decirlo.
 - **Tu propia frase (opcional):** escribe lo que quieras con dos huecos fijos que la app rellena sola: `{monto}` ("5 soles") y `{nombre}`. Por ejemplo, `Atención, llegó un yape de {monto} de {nombre}`. Los botones **+ monto** y **+ nombre** los insertan. Vacía, se usa la frase normal.
@@ -114,9 +143,12 @@ Por defecto habla la voz del celular (gratis y sin internet). Se puede cambiar p
 1. Crea tu clave de API en el proveedor y copia el código de la voz que quieras (en Fish Audio sirve el enlace completo de la voz).
 2. Copia `.env.example` como `.env` en la raíz del proyecto y rellena `VOICE_PROVIDER`, la clave y `VOICE_ID`. El `.env` **no se sube a git**.
 3. Compila e instala. La clave queda dentro del APK: no lo compartas.
-4. En **Ajustes → Voz** cada persona puede cambiar el código de la voz y probarla.
+4. En **Ajustes → Voz** cada persona puede cambiar el código de la voz y probarla. La bocina web usa el mismo `.env` a través de `web/servidor.mjs` (ver "Bocina web").
 
 Cada frase nueva se pide una vez y se guarda en el celular. Si falla la clave o no hay internet, habla la voz del celular y el motivo queda en Diagnóstico. SuenaPago **no trae ninguna voz**: usa solo voces que tengas derecho a usar.
+
+### Desvincular
+En **Ajustes → Conexión → Desvincular este celular** se corta la conexión sin borrar nada: el historial y los ajustes se quedan, y la app vuelve a preguntar si este celular recibe los Yapes o es la bocina. Si desvinculas el celular con Yape, las bocinas dejan de sonar, y al volver a elegirlo se crea un código nuevo.
 
 ### Historial
 La pantalla principal muestra los Yapes de **hoy**. "Historial (N días)" abre todo agrupado por fecha (Hoy, Ayer, "Jueves 26 de noviembre"…), con la cantidad y el total de cada día. Puedes borrar un Yape (ícono de papelera), un día completo o todo el historial. Siempre pide confirmación.
@@ -230,3 +262,5 @@ El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñ
 1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
 2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
 3. Opcional: widget con el total del día, soporte para Plin.
+4. **Diseño adaptativo en horizontal:** hecho (riel lateral y dos paneles en Hoy, Historial, Ajustes, Mostrador y Llegada). Falta revisarlo en tablets.
+5. **Versión web para vincular:** hecha como bocina web en [`web/`](web/) (ver "Bocina web"). Falta publicarla en un hosting con HTTPS.

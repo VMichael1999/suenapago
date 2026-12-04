@@ -57,6 +57,14 @@ class SpeechAndPairingTest {
         assertEquals(WireEvent.fromJson(msg)?.sender, "Daniela Tor")
     }
 
+    /** Vector generado por la versión web (web/nucleo.js): la app debe descifrarlo igual. */
+    @Test fun compatibleConLaWeb() {
+        val p = Pairing("ABCDEFGHIJKLMNOPQRSTUVWX", Pairing.DEFAULT_SERVER)
+        assertEquals("spcad768afd5d5475492de29795545cb02d51d8c00", p.topic)
+        val web = "8YOFpbLMjFCYW0KNqisNT6v7DhhAVYNl__OwVQve0viLxYCpuiGzl__X62IHoAyH3oEZ8IKSILUStKTQNIDjH-QexD_1TJwuEneLjgbDYQK35b-eomFkyVzl9F-ekVNFrUWdZFgpQ3J2fUk"
+        assertEquals("""{"v":1,"t":"pay","id":"web-1","ts":1700000000000,"a":1250,"n":"Michael Prueba"}""", p.decrypt(web))
+    }
+
     @Test fun otroCodigoNoDescifra() {
         val a = Pairing.generate(); val b = Pairing.generate()
         assertNotEquals(a.topic, b.topic)

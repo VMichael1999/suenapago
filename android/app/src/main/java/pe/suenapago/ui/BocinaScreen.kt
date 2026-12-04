@@ -1,6 +1,7 @@
 package pe.suenapago.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -75,8 +76,8 @@ fun BocinaScreen(a: AppActions) {
         else -> VuEstado.MUDO
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Marca(lampara.first, lampara.second) { a.navigate(Route.SETTINGS) }
+    val principal: @Composable ColumnScope.() -> Unit = {
+        Marca(lampara.first, lampara.second)
 
         if (!setupDone) {
             SetupCard(steps)
@@ -102,9 +103,22 @@ fun BocinaScreen(a: AppActions) {
                 onOtro = { last?.let { announcer.say(it, state.speechRate, state.chime) } }, otroActivo = last != null,
             )
         }
+    }
+    val emptyText = if (setupDone) "Aquí aparecerán los Yapes que lleguen hoy." else "Termina la configuración para empezar."
 
-        ListaDeHoy(a, history, emisor = false, emptyText = if (setupDone) "Aquí aparecerán los Yapes que lleguen hoy." else "Termina la configuración de arriba para empezar.")
-        Spacer(Modifier.height(28.dp))
+    if (esAncha()) {
+        // Horizontal: a la izquierda el estado y la plata de hoy; a la derecha la lista del día.
+        DosPaneles(
+            izquierda = principal,
+            derecha = { Spacer(Modifier.height(6.dp)); ListaDeHoy(a, history, emisor = false, emptyText = emptyText, cuantos = 10) },
+            pesoIzquierda = 1.1f,
+        )
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            principal()
+            ListaDeHoy(a, history, emisor = false, emptyText = if (setupDone) emptyText else "Termina la configuración de arriba para empezar.")
+            Spacer(Modifier.height(28.dp))
+        }
     }
 }
 
@@ -114,12 +128,18 @@ private fun LinkContent(a: AppActions) {
     val ctx = LocalContext.current
     val state by Prefs.get(ctx).state.collectAsStateWithLifecycle()
     var typing by remember { mutableStateOf(false) }
-    var code by remember { mutableStateOf("") }
     Column {
         Boton("Escanear código", { a.scanQr { a.link(it, state.server) } }, icono = Ico.CAMARA)
         Txt("No puedo escanear: escribir el código", { typing = true }, centrado = true)
     }
-    if (typing) Hoja("Escribir el código", { typing = false }) {
+    if (typing) HojaEscribirCodigo({ typing = false }) { a.link(it, state.server) }
+}
+
+/** Hoja para escribir a mano el código de 24 letras y números. [onConectar] devuelve true si vinculó. */
+@Composable
+fun HojaEscribirCodigo(onDismiss: () -> Unit, onConectar: (String) -> Boolean) {
+    var code by remember { mutableStateOf("") }
+    Hoja("Escribir el código", onDismiss) {
         HojaTexto("Son 24 letras y números. Están debajo del cuadro, en el otro celular.")
         OutlinedTextField(
             value = code, onValueChange = { code = it.uppercase() },
@@ -130,6 +150,6 @@ private fun LinkContent(a: AppActions) {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(18.dp))
-        Boton("Conectar", { if (a.link(code, state.server)) typing = false }, enabled = code.isNotBlank())
+        Boton("Conectar", { if (onConectar(code)) onDismiss() }, enabled = code.isNotBlank())
     }
 }
