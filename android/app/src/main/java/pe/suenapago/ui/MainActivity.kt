@@ -230,7 +230,7 @@ class MainActivity : ComponentActivity(), AppActions {
             llegada = e
             // Siempre se cierra: con tope de espera, y también si otro Yape cancela esta espera.
             try {
-                withTimeoutOrNull(25_000) { announcer.speaking.first { !it } }
+                withTimeoutOrNull(15_000) { announcer.speaking.first { !it } }
                 delay((2_500 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
             } finally {
                 if (llegada?.id == e.id) llegada = null
