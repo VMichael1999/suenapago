@@ -60,7 +60,6 @@ fun SetupCard(steps: List<SetupStep>) {
     val current = steps.indexOfFirst { !it.done }
     if (current < 0) return
     val step = steps[current]
-    val doneCount = steps.count { it.done }
     Surface(
         shape = MaterialTheme.shapes.large,
         color = Palette.Surf,
@@ -75,7 +74,7 @@ fun SetupCard(steps: List<SetupStep>) {
             // Una barrita por paso, redondeada.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 steps.forEachIndexed { i, _ ->
-                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (i <= doneCount) Palette.Ac else Palette.Surf3))
+                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (i <= current) Palette.Ac else Palette.Surf3))
                 }
             }
             Text(step.title, style = MaterialTheme.typography.headlineSmall)
