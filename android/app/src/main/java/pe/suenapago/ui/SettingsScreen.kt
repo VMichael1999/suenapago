@@ -68,7 +68,7 @@ fun SettingsScreen(a: AppActions) {
 
         Grupo("Cómo se escucha", arriba = 20.dp) {
             Caja {
-                val frase = Speech.phraseFor(500, "Daniela Tor", null, s.speech)
+                val frase = Speech.phraseFor(500, "Michael", null, s.speech)
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp)) {
                     Lbl("Va a decir", Modifier.padding(bottom = 10.dp))
                     Text(
@@ -89,6 +89,24 @@ fun SettingsScreen(a: AppActions) {
                     SelectorPildora(
                         modos.map { m -> when (m) { NameMode.FIRST -> "Solo nombre"; NameMode.FULL -> "Con apellido"; NameMode.NONE -> "Sin nombre" } },
                         cual, { prefs.setNameMode(modos[it]) },
+                    )
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+                    var frasePropia by remember { mutableStateOf(s.speech.custom) }
+                    Lbl("Tu propia frase (opcional)", Modifier.padding(bottom = 10.dp))
+                    OutlinedTextField(
+                        value = frasePropia, onValueChange = { frasePropia = it.take(140); prefs.setCustomPhrase(frasePropia) },
+                        placeholder = { Text("Ej.: Llegó un yape de {monto} de {nombre}") },
+                        minLines = 2, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Boton("+ monto", { frasePropia = (frasePropia.trimEnd() + " " + Speech.SLOT_AMOUNT).trim(); prefs.setCustomPhrase(frasePropia) }, estilo = EstiloBoton.SOFT, chico = true, completo = false)
+                        Boton("+ nombre", { frasePropia = (frasePropia.trimEnd() + " " + Speech.SLOT_NAME).trim(); prefs.setCustomPhrase(frasePropia) }, estilo = EstiloBoton.SOFT, chico = true, completo = false)
+                        if (frasePropia.isNotBlank()) Txt("Borrar", { frasePropia = ""; prefs.setCustomPhrase("") })
+                    }
+                    Text(
+                        "{monto} y {nombre} se cambian solos por el Yape que llegue; el resto lo dice tal cual. Vacía = frase normal.",
+                        Modifier.padding(top = 8.dp), color = Palette.Ink3, style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp, lineHeight = 19.sp),
                     )
                 }
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
@@ -156,14 +174,14 @@ private fun VozGrupo(s: Prefs.State, prefs: Prefs) {
     var err by remember { mutableStateOf<String?>(null) }
     Grupo("Voz") {
         Caja {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = if (s.cloudVoice) 6.dp else 18.dp)) {
+            if (!Prefs.FIJA) Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = if (s.cloudVoice) 6.dp else 18.dp)) {
                 Lbl("¿Qué voz usar?", Modifier.padding(bottom = 10.dp))
                 SelectorPildora(listOf("La del celular", "Voz en la nube"), if (s.cloudVoice) 1 else 0, { prefs.setCloudVoice(it == 1) })
             }
             if (s.cloudVoice) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SelectorPildora(listOf("ElevenLabs", "Fish Audio"), if (s.cloudFish) 1 else 0, { prefs.setCloudFish(it == 1) })
-                    OutlinedTextField(
+                    if (!Prefs.FIJA) SelectorPildora(listOf("ElevenLabs", "Fish Audio"), if (s.cloudFish) 1 else 0, { prefs.setCloudFish(it == 1) })
+                    if (!Prefs.FIJA) OutlinedTextField(
                         value = key, onValueChange = { key = it; prefs.setCloudKey(it) },
                         label = { Text(if (s.cloudFish) "Clave de Fish Audio" else "Clave de ElevenLabs") }, singleLine = true,
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -176,11 +194,11 @@ private fun VozGrupo(s: Prefs.State, prefs: Prefs) {
                     )
                     Boton(
                         "Probar esta voz", {
-                            val frase = Speech.phraseFor(500, "Daniela Tor", null, s.speech)
+                            val frase = Speech.phraseFor(500, "Michael", null, s.speech)
                             Announcer.get(ctx).say(frase, s.speechRate, s.chime, 1)
                             err = null
                         },
-                        estilo = EstiloBoton.SOFT, icono = Ico.PLAY, chico = true, enabled = key.isNotBlank() && voice.isNotBlank(),
+                        estilo = EstiloBoton.SOFT, icono = Ico.PLAY, chico = true, enabled = s.cloudKey.isNotBlank() && s.cloudVoiceId.isNotBlank(),
                     )
                     err?.let { Text(it, color = Palette.Ink2) }
                     Text(

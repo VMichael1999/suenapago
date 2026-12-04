@@ -47,7 +47,7 @@ fun WelcomeScreen(a: AppActions) {
             Text(
                 buildAnnotatedString {
                     append("Escucha en voz alta cada Yape que te llega. ")
-                    withStyle(SpanStyle(color = Palette.Ink, fontWeight = FontWeight.SemiBold)) { append("“Recibiste un Yape de 5 soles de Daniela.”") }
+                    withStyle(SpanStyle(color = Palette.Ink, fontWeight = FontWeight.SemiBold)) { append("“Recibiste un Yape de 5 soles de Michael.”") }
                 },
                 Modifier.padding(top = 14.dp, end = 40.dp), color = Palette.Ink2,
                 style = TextStyle(fontFamily = Texto, fontSize = 15.5.sp, lineHeight = 24.8.sp),

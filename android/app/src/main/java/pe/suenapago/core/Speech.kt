@@ -2,8 +2,8 @@ package pe.suenapago.core
 
 /** Cómo se arma la frase que dice la bocina. */
 enum class SpeechTemplate(val label: String) {
-    FULL("Recibiste un Yape de 5 soles de Daniela"),
-    SHORT("Yape de Daniela, 5 soles"),
+    FULL("Recibiste un Yape de 5 soles de Michael"),
+    SHORT("Yape de Michael, 5 soles"),
     AMOUNT_ONLY("5 soles por Yape"),
 }
 
@@ -18,6 +18,8 @@ data class SpeechOptions(
     val template: SpeechTemplate = SpeechTemplate.FULL,
     val nameMode: NameMode = NameMode.FULL,
     val sayCode: Boolean = false,
+    /** Frase propia con huecos {monto} y {nombre}. Vacía = se usa la plantilla de arriba. */
+    val custom: String = "",
 )
 
 object Speech {
@@ -57,7 +59,7 @@ object Speech {
     fun phraseFor(cents: Long, sender: String, code: String?, opts: SpeechOptions): String {
         val amount = amountWords(cents)
         val name = spokenName(sender, opts.nameMode)
-        val base = when (opts.template) {
+        val base = if (opts.custom.isNotBlank()) fillCustom(opts.custom, amount, name) else when (opts.template) {
             SpeechTemplate.FULL ->
                 if (name != null) "Recibiste un Yape de $amount de $name" else "Recibiste un Yape de $amount"
             SpeechTemplate.SHORT ->
@@ -68,6 +70,15 @@ object Speech {
             "$base. Código ${code.toCharArray().joinToString(" ")}"
         } else base
     }
+
+    const val SLOT_AMOUNT = "{monto}"
+    const val SLOT_NAME = "{nombre}"
+
+    /** Rellena los huecos de la frase propia; lo demás se dice tal cual. Sin nombre, el hueco se omite. */
+    fun fillCustom(template: String, amount: String, name: String?): String =
+        template.replace(SLOT_AMOUNT, amount, ignoreCase = true)
+            .replace(SLOT_NAME, name ?: "", ignoreCase = true)
+            .replace(Regex("\\s+"), " ").trim()
 
     const val HIDDEN_PHRASE = "Recibiste un nuevo Yape"
     const val TEST_PHRASE = "Prueba de SuenaPago. La bocina está funcionando."

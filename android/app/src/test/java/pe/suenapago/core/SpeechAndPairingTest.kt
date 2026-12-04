@@ -81,3 +81,11 @@ class SpeechAndPairingTest {
         assertTrue(t.length <= 64 && t.all { it.isLetterOrDigit() })
     }
 }
+
+class CustomPhraseTest {
+    @org.junit.Test fun frasePropia() {
+        val o = SpeechOptions(custom = "insecto recibiste un yape de {monto} de {nombre}")
+        org.junit.Assert.assertEquals("insecto recibiste un yape de 5 soles de Michael", Speech.phraseFor(500, "Michael", null, o))
+        org.junit.Assert.assertEquals("insecto recibiste un yape de 5 soles de", Speech.phraseFor(500, "Michael", null, o.copy(nameMode = NameMode.NONE)))
+    }
+}

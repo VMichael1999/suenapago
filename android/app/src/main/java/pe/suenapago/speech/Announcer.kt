@@ -239,7 +239,18 @@ class Announcer private constructor(ctx: Context) {
         endAnnouncementIfIdle()
     }
 
+    /** Red de seguridad: si algo no avisó que terminó, se da el anuncio por acabado para no quedar "hablando" para siempre. */
+    private val watchdog = Runnable {
+        if (inFlight.isNotEmpty() || _speaking.value) {
+            EventLog.log(app, "Voz: el anuncio no terminó a tiempo; se cierra")
+            inFlight.clear()
+            endAnnouncementIfIdle()
+        }
+    }
+
     private fun beginAnnouncement() {
+        main.removeCallbacks(watchdog)
+        main.postDelayed(watchdog, 45_000)
         if (wakeLock?.isHeld != true) {
             wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SuenaPago:voz").apply {
                 setReferenceCounted(false); acquire(60_000)
@@ -265,6 +276,7 @@ class Announcer private constructor(ctx: Context) {
 
     private fun endAnnouncementIfIdle() {
         if (inFlight.isNotEmpty()) return
+        main.removeCallbacks(watchdog)
         _speaking.value = false
         restoreVolume?.let { v -> runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) } }
         restoreVolume = null

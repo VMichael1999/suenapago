@@ -47,7 +47,7 @@ fun DiagnosticsScreen(a: AppActions) {
     val listenerOn by YapeListenerService.isConnected.collectAsStateWithLifecycle()
     val tts by Announcer.get(ctx).status.collectAsStateWithLifecycle()
     val engine by Announcer.get(ctx).engineName.collectAsStateWithLifecycle()
-    var sample by remember { mutableStateOf("Confirmación de Pago | Yape! Daniela Tor te envió un pago por S/ 5. El cód. de seguridad es: 482") }
+    var sample by remember { mutableStateOf("Confirmación de Pago | Yape! Michael te envió un pago por S/ 5. El cód. de seguridad es: 482") }
     var confirmClear by remember { mutableStateOf(false) }
     val parsed = YapeParser.parse(sample)
 

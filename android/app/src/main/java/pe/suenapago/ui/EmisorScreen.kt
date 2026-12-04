@@ -86,7 +86,7 @@ fun commonSteps(a: AppActions): List<SetupStep> {
         done = state.soundOk,
         content = {
             SoundTest(
-                onPlay = { Announcer.get(ctx).say(Speech.phraseFor(500, "Daniela Tor", null, state.speech), state.speechRate, state.chime) },
+                onPlay = { Announcer.get(ctx).say(Speech.phraseFor(500, "Michael", null, state.speech), state.speechRate, state.chime) },
                 onHeard = { prefs.setSoundOk(true) },
                 onOpenVoice = a::openTtsSettings,
             )
@@ -176,7 +176,7 @@ fun EmisorScreen(a: AppActions) {
             )
             Acciones("Probar", Ico.PLAY, onMostrador = { prefs.setKioskMode(true) }, onOtro = {
                 if (state.speakLocally || state.pairing == null) {
-                    announcer.say(Speech.phraseFor(500, "Daniela Tor", null, state.speech), state.speechRate, state.chime, state.announceTimes)
+                    announcer.say(Speech.phraseFor(500, "Michael", null, state.speech), state.speechRate, state.chime, state.announceTimes)
                 } else Dispatcher.sendTest(ctx)
             })
         }

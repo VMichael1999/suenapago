@@ -7,6 +7,13 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Voz en la nube: la clave vive en el .env de la raíz (fuera de git) y se mete en el APK al compilar.
+val dotenv = Properties().apply {
+    val f = rootProject.file("../.env")
+    if (f.exists()) f.reader().use { load(it) }
+}
+fun env(k: String) = (dotenv.getProperty(k) ?: "").trim().replace("\\", "").replace("\"", "")
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,6 +30,9 @@ android {
         targetSdk = 35
         versionCode = 7
         versionName = "0.5.2"
+        buildConfigField("String", "CLOUD_PROVIDER", "\"${env("VOICE_PROVIDER")}\"")
+        buildConfigField("String", "CLOUD_KEY", "\"${env("FISH_API_KEY").ifEmpty { env("ELEVEN_API_KEY") }}\"")
+        buildConfigField("String", "CLOUD_VOICE_ID", "\"${env("VOICE_ID")}\"")
     }
 
     signingConfigs {
@@ -53,6 +63,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
