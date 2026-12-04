@@ -46,6 +46,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -168,14 +173,14 @@ class MainActivity : ComponentActivity(), AppActions {
             }
         }
         LaunchedEffect(state.mode, state.keepScreenOn, state.kioskMode) {
-            if (state.mode == Mode.BOCINA && (state.keepScreenOn || state.kioskMode)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if ((state.mode == Mode.BOCINA && state.keepScreenOn) || (state.mode != Mode.NONE && state.kioskMode)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
         BackHandler(enabled = stack.size > 1) { back() }
 
         val ruta = stack.last()
-        val mostrador = state.mode == Mode.BOCINA && state.kioskMode && state.pairing != null && ruta == Route.HOME
+        val mostrador = state.kioskMode && ruta == Route.HOME && (state.mode == Mode.EMISOR || (state.mode == Mode.BOCINA && state.pairing != null))
         val conBarra = state.mode != Mode.NONE && !mostrador && ruta in listOf(Route.HOME, Route.HISTORY, Route.SETTINGS)
 
         Column(Modifier.fillMaxSize()) {
@@ -238,10 +243,12 @@ class MainActivity : ComponentActivity(), AppActions {
         val aviso = toastMsg
         LaunchedEffect(aviso) { if (aviso != null) { delay(2_600); if (toastMsg == aviso) toastMsg = null } }
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
-            AnimatedVisibility(visible = aviso != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
-                Surface(shape = MaterialTheme.shapes.small, color = Palette.Surf3, border = BorderStroke(1.dp, Palette.Line), modifier = Modifier.padding(horizontal = 24.dp)) {
-                    Text(aviso ?: "", style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
-                }
+            AnimatedVisibility(visible = aviso != null, enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { 14 }, exit = fadeOut(tween(200))) {
+                Text(
+                    aviso ?: "", color = Palette.Ink, style = TextStyle(fontFamily = Texto, fontSize = 14.sp),
+                    modifier = Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).background(Palette.Surf3)
+                        .padding(horizontal = 17.dp, vertical = 15.dp),
+                )
             }
         }
     }
