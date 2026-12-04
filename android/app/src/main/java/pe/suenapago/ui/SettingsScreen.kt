@@ -31,7 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.suenapago.bocina.BocinaService
@@ -58,90 +62,91 @@ fun SettingsScreen(a: AppActions) {
     val s by prefs.state.collectAsStateWithLifecycle()
     var advanced by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TopBar("Ajustes", onBack = a::back)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Nav("Ajustes", onBack = a::back)
 
-        Section {
-            Text("¿Qué nombre decir?", style = MaterialTheme.typography.titleMedium)
-            NameMode.entries.forEach { m ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(selected = s.speech.nameMode == m, onClick = { prefs.setNameMode(m) }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = s.speech.nameMode == m, onClick = { prefs.setNameMode(m) })
-                    Column {
-                        Text(m.label, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            when (m) {
-                                NameMode.FIRST -> "“…5 soles de Daniela”"
-                                NameMode.FULL -> "“…5 soles de Daniela Tor”"
-                                NameMode.NONE -> "“Recibiste un Yape de 5 soles”"
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+        Grupo("Cómo se escucha", arriba = 20.dp) {
+            Caja {
+                val frase = Speech.phraseFor(500, "Daniela Tor", null, s.speech)
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp)) {
+                    Lbl("Va a decir", Modifier.padding(bottom = 10.dp))
+                    Text(
+                        "“$frase”", color = Palette.Ink,
+                        style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp, letterSpacing = (-0.01).em),
+                    )
+                    Boton(
+                        "Escuchar", {
+                            Announcer.get(ctx).say(frase, s.speechRate, s.chime, s.announceTimes)
+                        },
+                        Modifier.padding(top = 14.dp), EstiloBoton.SOFT, Ico.PLAY, chico = true,
+                    )
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)) {
+                    Lbl("¿Qué nombre decir?", Modifier.padding(bottom = 10.dp))
+                    val modos = NameMode.entries
+                    val cual = modos.indexOf(s.speech.nameMode).coerceAtLeast(0)
+                    SelectorPildora(
+                        modos.map { m -> when (m) { NameMode.FIRST -> "Solo nombre"; NameMode.FULL -> "Con apellido"; NameMode.NONE -> "Sin nombre" } },
+                        cual, { prefs.setNameMode(modos[it]) },
+                    )
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+                    Lbl("Velocidad de la voz", Modifier.padding(bottom = 10.dp))
+                    val rateIdx = Prefs.RATES.indices.minByOrNull { abs(Prefs.RATES[it].second - s.speechRate) } ?: 1
+                    SelectorPildora(Prefs.RATES.map { it.first }, rateIdx, { i -> prefs.setRate(Prefs.RATES[i].second) })
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 18.dp)) {
+                    Lbl("¿Cuántas veces decir cada Yape?", Modifier.padding(bottom = 10.dp))
+                    SelectorPildora(
+                        listOf("Una vez", "Dos veces", "Tres veces"), s.announceTimes - 1,
+                        { i -> if (i == 0) prefs.setRepeatEnabled(false) else { prefs.setRepeatTimes(i + 1); prefs.setRepeatEnabled(true) } },
+                    )
                 }
             }
         }
 
-        Section {
-            Text("¿Cuántas veces decir cada Yape?", style = MaterialTheme.typography.titleMedium)
-            val times = s.announceTimes
-            Segmented(listOf("1 vez", "2 veces", "3 veces"), times - 1) { i ->
-                if (i == 0) prefs.setRepeatEnabled(false) else { prefs.setRepeatTimes(i + 1); prefs.setRepeatEnabled(true) }
-            }
-            Text("Velocidad de la voz", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
-            val rateIdx = Prefs.RATES.indices.minByOrNull { abs(Prefs.RATES[it].second - s.speechRate) } ?: 1
-            Segmented(Prefs.RATES.map { it.first }, rateIdx) { i -> prefs.setRate(Prefs.RATES[i].second) }
-            BigButton("Escuchar cómo suena", {
-                Announcer.get(ctx).say(Speech.phraseFor(1250, "Daniela Tor", "482", s.speech), s.speechRate, s.chime, s.announceTimes)
-            }, Modifier.padding(top = 4.dp))
-        }
-
         if (s.mode == Mode.BOCINA) {
-            Section {
-                ToggleRow("Pantalla siempre encendida", "Útil si la bocina está en el mostrador conectada al cargador", s.keepScreenOn, prefs::setKeepScreenOn)
+            Grupo("Pantalla") {
+                Caja {
+                    FilaAjuste(
+                        Ico.PANTALLA, "Pantalla siempre encendida", "Útil si la bocina está en el mostrador conectada al cargador",
+                        derecha = { AppSwitch(s.keepScreenOn, prefs::setKeepScreenOn) },
+                    )
+                }
             }
         }
 
-        Section {
-            Text("Historial y ayuda", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(onClick = { a.navigate(Route.HISTORY) }, modifier = Modifier.fillMaxWidth()) { Text("Ver historial de Yapes") }
-            OutlinedButton(onClick = {
-                // Vuelve a mostrar la guía (prueba de sonido y ajuste de la marca).
-                prefs.setSoundOk(false); prefs.setAutostartDone(false); a.back()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Revisar la configuración paso a paso") }
+        Grupo("Ayuda") {
+            Caja {
+                FilaAjuste(Ico.LISTA, "Historial de Yapes", chevron = true, onClick = { a.navigate(Route.HISTORY) })
+                FilaAjuste(
+                    Ico.CHECK, "Revisar la configuración paso a paso", chevron = true, divisor = true,
+                    onClick = {
+                        // Vuelve a mostrar la guía (prueba de sonido y ajuste de la marca).
+                        prefs.setSoundOk(false); prefs.setAutostartDone(false); a.back()
+                    },
+                )
+                FilaAjuste(
+                    Ico.AJUSTES, if (advanced) "Ocultar opciones avanzadas" else "Opciones avanzadas", chevron = true, divisor = true,
+                    onClick = { advanced = !advanced },
+                )
+            }
         }
-
-        TextButton(onClick = { advanced = !advanced }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (advanced) "Ocultar opciones avanzadas" else "Opciones avanzadas")
+        AnimatedVisibility(advanced) {
+            Column(Modifier.padding(horizontal = 18.dp).padding(top = 14.dp)) { AdvancedSettings(a) }
         }
-        AnimatedVisibility(advanced) { AdvancedSettings(a) }
 
         Text(
             "SuenaPago 0.5.2 · No es una app oficial de Yape ni del BCP.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp),
+            Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 32.dp), color = Palette.Ink3,
+            style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp),
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, label ->
-            SegmentedButton(
-                selected = selected == i,
-                onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-            ) { Text(label) }
-        }
-    }
-}
+private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) =
+    SelectorPildora(options, selected, onSelect)
 
 /** Opciones técnicas. Ya vienen con los valores recomendados; normalmente no hay que tocarlas. */
 @Composable

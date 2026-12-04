@@ -1,7 +1,10 @@
 package pe.suenapago.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,30 +12,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.suenapago.core.Speech
 import pe.suenapago.data.HistoryEntry
@@ -76,37 +74,45 @@ fun HistoryScreen(a: AppActions, emisor: Boolean) {
     val store = HistoryStore.get(ctx)
     val items by store.items.collectAsStateWithLifecycle()
     val groups = remember(items) { groupByDay(items) }
-    var confirmAll by remember { mutableStateOf(false) }
+    var borrarTodo by remember { mutableStateOf(false) }
+    var borrarDia by remember { mutableStateOf<DayGroup?>(null) }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        TopBar("Historial", onBack = a::back)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-            item {
-                Section {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Nav("Historial", onBack = a::back, derecha = { BotonIcono(Ico.BASURA, "Borrar el historial", { if (items.isNotEmpty()) borrarTodo = true }) })
+        TotalDelDia(items, HistoryStore.startOfToday())
+        if (groups.isEmpty()) {
+            Grupo { Caja { EmptyNote("Todavía no hay Yapes registrados.") } }
+        }
+        groups.forEach { g ->
+            Grupo(null) {
+                Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ceja("${dayLabel(g.dayStart)} · ${Speech.money(g.totalCents).removePrefix("S/").trim()}", Palette.Ink3, Modifier.weight(1f))
                     Text(
-                        "${items.size} ${if (items.size == 1) "Yape registrado" else "Yapes registrados"} · ${Speech.money(items.sumOf { it.amountCents })} en total",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Borrar día", color = Palette.Ac2,
+                        style = TextStyle(fontFamily = Texto, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp),
+                        modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).clickable { borrarDia = g }.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
-                    if (!confirmAll) {
-                        TextButton(onClick = { confirmAll = true }, enabled = items.isNotEmpty()) { Text("Borrar todo el historial") }
-                    } else {
-                        Text("Se borrarán todos los Yapes guardados en este celular. No se puede deshacer.",
-                            style = MaterialTheme.typography.bodySmall, color = badColor())
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            DangerButton("Borrar todo") { store.clear(); confirmAll = false }
-                            TextButton(onClick = { confirmAll = false }) { Text("Cancelar") }
-                        }
-                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    g.items.forEachIndexed { i, e -> key(e.id) { DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }, indice = i) } }
                 }
             }
-            if (groups.isEmpty()) item { EmptyNote("Todavía no hay Yapes registrados.") }
-            groups.forEach { g ->
-                item(key = "day-${g.dayStart}") { DayHeader(g, onDeleteDay = { store.deleteDay(g.dayStart) }) }
-                items(g.items, key = { it.id }) { e ->
-                    DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) })
-                }
-            }
-            item { Spacer(Modifier.height(24.dp)) }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+
+    if (borrarTodo) Hoja("¿Borrar el historial?", { borrarTodo = false }) {
+        HojaTexto("Se borran los Yapes guardados en este celular. Tu dinero y tu cuenta de Yape no se tocan.")
+        Boton("Borrar todo el historial", { store.clear(); borrarTodo = false }, estilo = EstiloBoton.MAL)
+        Spacer(Modifier.height(10.dp))
+        Boton("Cancelar", { borrarTodo = false }, estilo = EstiloBoton.LINEA)
+    }
+    borrarDia?.let { g ->
+        Hoja("¿Borrar el día?", { borrarDia = null }) {
+            HojaTexto("Se borran los ${g.items.size} Yapes de ${dayLabel(g.dayStart).lowercase()}. No se puede deshacer.")
+            Boton("Borrar el día", { store.deleteDay(g.dayStart); borrarDia = null }, estilo = EstiloBoton.MAL)
+            Spacer(Modifier.height(10.dp))
+            Boton("Cancelar", { borrarDia = null }, estilo = EstiloBoton.LINEA)
         }
     }
 }
@@ -118,86 +124,45 @@ fun meta(e: HistoryEntry, emisor: Boolean): String = buildString {
     if (!emisor && !e.announced) append(" · no anunciado")
 }
 
-@Composable
-private fun DayHeader(g: DayGroup, onDeleteDay: () -> Unit) {
-    var confirm by remember { mutableStateOf(false) }
-    Column(Modifier.padding(top = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(dayLabel(g.dayStart), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${g.items.size} ${if (g.items.size == 1) "Yape" else "Yapes"} · ${Speech.money(g.totalCents)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!confirm) TextButton(onClick = { confirm = true }) { Text("Borrar día") }
-        }
-        if (confirm) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("¿Borrar los ${g.items.size} Yapes de este día?", style = MaterialTheme.typography.bodySmall,
-                    color = badColor(), modifier = Modifier.weight(1f))
-                DangerButton("Borrar") { onDeleteDay(); confirm = false }
-                TextButton(onClick = { confirm = false }) { Text("No") }
-            }
-        }
-    }
-}
-
 /** Fila del historial con botón de borrar y confirmación en la misma fila. */
 @Composable
-fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit) {
+fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit, indice: Int = 0) {
     var confirm by remember(e.id) { mutableStateOf(false) }
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (confirm) badColor() else MaterialTheme.colorScheme.outline),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (e.hidden) "Yape (contenido oculto)" else e.sender,
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (!confirm) {
-                Text(
-                    if (e.hidden) "S/ ?" else "+ " + Speech.money(e.amountCents),
-                    fontFamily = Mono, fontWeight = FontWeight.Bold, color = okColor(),
-                )
-                IconButton(onClick = { confirm = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Borrar este Yape", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!confirm) {
+        FilaYape(e, meta, indice) {
+            Box(
+                Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { confirm = true },
+                contentAlignment = Alignment.Center,
+            ) { Icono(Ico.BASURA, tint = Palette.Ink3, tamano = 19.dp) }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(Palette.BadSoft)
+                .border(1.dp, Palette.Bad.copy(alpha = 0.4f), MaterialTheme.shapes.small)
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("¿Borrar este Yape?", Modifier.weight(1f), color = Palette.Ink, style = TextStyle(fontFamily = Texto, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp))
+            Txt("Borrar", { onDelete(); confirm = false }, color = Palette.Bad)
+            Txt("No", { confirm = false }, color = Palette.Ink)
+        }
+    }
+}
+
+/** Para las pantallas de inicio: "Lo de hoy" (los 5 últimos) y acceso al historial completo. */
+@Composable
+fun ListaDeHoy(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, emptyText: String) {
+    val hoy = items.filter { it.ts >= HistoryStore.startOfToday() }.sortedByDescending { it.ts }
+    Sube(100, Modifier.fillMaxWidth()) {
+        if (hoy.isEmpty()) {
+            Grupo { Caja { EmptyNote(emptyText) } }
+        } else {
+            Grupo("Lo de hoy") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hoy.take(5).forEachIndexed { i, e -> FilaYape(e, meta(e, emisor), i) }
                 }
-            } else {
-                TextButton(onClick = { onDelete(); confirm = false }) { Text("Borrar", color = badColor()) }
-                TextButton(onClick = { confirm = false }) { Text("No") }
+                if (hoy.size > 5) Txt("Ver los ${hoy.size} de hoy", { a.navigate(Route.HISTORY) }, centrado = true)
             }
         }
     }
-}
-
-@Composable
-private fun DangerButton(label: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = badColor(), contentColor = MaterialTheme.colorScheme.surface),
-    ) { Text(label) }
-}
-
-/** Para las pantallas principales: Yapes de hoy y acceso al historial completo. */
-@Composable
-fun TodaySection(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, emptyText: String) {
-    val today = HistoryStore.startOfToday()
-    val todays = items.filter { it.ts >= today }.sortedByDescending { it.ts }
-    val days = remember(items) { items.map { HistoryStore.startOfDay(it.ts) }.distinct().size }
-    val store = HistoryStore.get(LocalContext.current)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Hoy", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        TextButton(onClick = { a.navigate(Route.HISTORY) }, enabled = items.isNotEmpty()) {
-            Text(if (days > 1) "Historial ($days días)" else "Ver historial")
-        }
-    }
-    if (todays.isEmpty()) EmptyNote(emptyText)
-    todays.take(50).forEach { e -> DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }) }
 }
