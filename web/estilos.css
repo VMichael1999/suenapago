@@ -259,6 +259,15 @@ b { font-weight: 600; color: var(--ink); }
 .interruptor:checked { background: var(--ac); border-color: var(--ac); }
 .interruptor:checked::after { transform: translateX(20px); background: var(--on-ac); }
 .hoja-botones { display: grid; gap: 10px; margin-top: 22px; }
+.fila-boton { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fila-boton:hover { background: var(--surf3); }
+.fila-boton b { display: block; font-weight: 600; color: var(--bad); }
+.fila-boton small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink3); font-weight: 400; }
+.fila-boton .ico { width: 18px; height: 18px; color: var(--ink3); flex: none; }
+.nube-estado { margin: 0; font-size: 13.5px; color: var(--ok); }
+.nube-estado:empty { display: none; }
+.nube-estado.error { color: var(--warn); }
+.enlace { justify-self: start; align-self: flex-start; padding: 4px 0; background: none; border: 0; color: var(--ac2); font-weight: 600; cursor: pointer; }
 
 .noscript { padding: 24px; text-align: center; }
 

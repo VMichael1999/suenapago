@@ -80,6 +80,8 @@ interface AppActions {
     fun navigate(r: Route)
     fun back()
     fun chooseMode(m: Mode)
+    /** Corta la conexión y vuelve a elegir Emisor o Bocina. El historial y los ajustes se quedan. */
+    fun unlink()
     fun hasNotificationAccess(): Boolean
     fun openNotificationAccess()
     fun isBatteryUnrestricted(): Boolean
@@ -300,6 +302,19 @@ class MainActivity : ComponentActivity(), AppActions {
         stack.clear(); stack.add(Route.HOME)
         // Permiso de avisos (Android 13+): un solo "Permitir" del sistema, sin pasos extra.
         if (!canPostNotifications()) requestPostNotifications()
+    }
+
+    override fun unlink() {
+        val prefs = Prefs.get(this)
+        when (prefs.current.mode) {
+            Mode.BOCINA -> BocinaService.stop(this)
+            Mode.EMISOR -> { Dispatcher.cancelHeartbeat(this); EmisorService.stop(this) }
+            Mode.NONE -> Unit
+        }
+        prefs.setPairing(null)
+        prefs.setMode(Mode.NONE)
+        stack.clear(); stack.add(Route.HOME)
+        toast("Desvinculado. Tu historial se quedó guardado.")
     }
 
     override fun hasNotificationAccess() = YapeListenerService.hasAccess(this)

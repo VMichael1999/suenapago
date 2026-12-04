@@ -19,6 +19,7 @@ const AJUSTES_BASE = {
   voz: "", velocidad: 1, repetir: 1, tono: true,
   plantilla: "completa", nombre: "completo", propia: "", decirCodigo: false,
   minimo: 0, pantalla: true,
+  vozNube: "", // código o enlace de la voz en la nube; vacío = la del .env del servidor
 };
 let ajustes = { ...AJUSTES_BASE, ...cargar("ajustes", {}) };
 const guardarAjustes = () => guardar("ajustes", ajustes);
@@ -66,6 +67,8 @@ function desbloquearSonido() {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
     audio.resume();
   } catch { /* sin Web Audio: solo no habrá tono */ }
+  reproductor.src = SILENCIO;
+  reproductor.play().catch(() => {});
   if ("speechSynthesis" in window) {
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
@@ -110,12 +113,109 @@ function hablarUnaVez(texto) {
   });
 }
 
+// ───────────── Voz en la nube (como speech/CloudVoice.kt) ─────────────
+// La clave vive en el servidor (web/servidor.mjs lee el .env). Aquí solo se manda el texto y el código
+// de la voz. Cada frase se pide una vez y se guarda en el navegador; si falla, habla la voz del sistema.
+
+const nube = { disponible: false, proveedor: "fish", conVozPorDefecto: false, error: null, ultima: null };
+const CACHE_VOZ = "suenapago-voz";
+const MAX_AUDIOS = 120;
+const reproductor = new Audio();
+reproductor.preload = "auto";
+// 0,05 s de silencio: se toca en el primer toque para que iPhone deje reproducir después sin tocar.
+const SILENCIO = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+
+async function revisarNube() {
+  try {
+    const r = await fetch("api/voz", { cache: "no-store" });
+    if (r.ok && r.headers.get("content-type")?.includes("json")) Object.assign(nube, await r.json());
+  } catch { /* página publicada sin servidor: solo la voz del sistema */ }
+}
+
+async function claveAudio(texto) {
+  const datos = new TextEncoder().encode(`${nube.proveedor}|${ajustes.vozNube.trim()}|${texto}`);
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", datos));
+  return `/voz-guardada/${Array.from(h.slice(0, 20), (b) => b.toString(16).padStart(2, "0")).join("")}.mp3`;
+}
+
+/** El audio de [texto]: guardado en el navegador o pedido al servidor. null si no se pudo. */
+async function audioDeLaNube(texto) {
+  if (!nube.disponible || (!ajustes.vozNube.trim() && !nube.conVozPorDefecto)) return null;
+  const clave = await claveAudio(texto);
+  const cache = "caches" in window ? await caches.open(CACHE_VOZ).catch(() => null) : null;
+  const guardado = await cache?.match(clave);
+  if (guardado) { nube.error = null; return guardado.blob(); }
+  try {
+    const r = await fetch("api/voz", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto, voz: ajustes.vozNube.trim() }),
+      signal: AbortSignal.timeout(14_000),
+    });
+    if (!r.ok) { nube.error = (await r.json().catch(() => ({}))).error ?? `Error ${r.status}`; return null; }
+    const blob = await r.blob();
+    nube.error = null;
+    if (cache) {
+      await cache.put(clave, new Response(blob, { headers: { "Content-Type": "audio/mpeg" } }));
+      const claves = await cache.keys();
+      for (const viejo of claves.slice(0, Math.max(0, claves.length - MAX_AUDIOS))) await cache.delete(viejo);
+    }
+    return blob;
+  } catch {
+    nube.error = "Sin conexión con el servicio de voz";
+    return null;
+  }
+}
+
+/** Reproduce el mp3; false si el navegador no lo dejó (y entonces habla la voz del sistema). */
+async function reproducir(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    reproductor.src = url;
+    reproductor.playbackRate = ajustes.velocidad;
+    reproductor.preservesPitch = true;
+    await reproductor.play();
+    await new Promise((listo) => {
+      const reloj = setTimeout(listo, ((reproductor.duration || 20) / ajustes.velocidad) * 1000 + 3000);
+      reproductor.onended = reproductor.onerror = () => { clearTimeout(reloj); listo(); };
+    });
+    return true;
+  } catch {
+    return reproducirConWebAudio(blob);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Plan B (iPhone a veces no deja un <audio> sin toque): Web Audio ya quedó habilitado con el primer toque. */
+async function reproducirConWebAudio(blob) {
+  try {
+    if (!audio) return false;
+    const buf = await audio.decodeAudioData(await blob.arrayBuffer());
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    src.connect(audio.destination);
+    await new Promise((listo) => { src.onended = listo; src.start(); });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function contarAudios() {
+  if (!("caches" in window)) return 0;
+  return (await (await caches.open(CACHE_VOZ)).keys()).length;
+}
+
 /** Encola un anuncio; la promesa se cumple cuando terminó de decirlo todas las veces. */
 function decir(texto, { veces = 1, conTono = ajustes.tono } = {}) {
   cola = cola.then(async () => {
+    const mp3 = await audioDeLaNube(texto);
+    nube.ultima = mp3 ? "nube" : "sistema";
     if (conTono) { tono(); await pausa(380); }
     for (let i = 0; i < veces; i++) {
       if (i > 0) await pausa(700);
+      if (mp3 && await reproducir(mp3)) continue;
+      if (mp3) nube.ultima = "sistema";
       await hablarUnaVez(texto);
     }
   });
@@ -400,7 +500,7 @@ async function empezar(datos) {
 }
 
 function desvincular() {
-  if (!confirm("¿Desvincular este navegador? Dejará de anunciar los Yapes hasta que vuelvas a escribir el código.")) return;
+  if (!confirm("¿Desvincular este navegador?\n\nDejará de anunciar los Yapes hasta que escribas un código. Tu historial y tus ajustes se quedan guardados.")) return;
   cerrarConexion();
   soltarPantalla();
   ["vinculo", "ultimoId", "emisorNombre", "emisorVisto"].forEach(borrar);
@@ -436,6 +536,16 @@ function prepararAjustes() {
   enlazar("#a-tono", "tono", (el) => el.checked);
   enlazar("#a-codigo", "decirCodigo", (el) => el.checked);
   enlazar("#a-minimo", "minimo", (el) => Math.max(0, Number(el.value) || 0));
+  $("#a-voz-nube").addEventListener("change", (e) => {
+    ajustes.vozNube = e.target.value.trim();
+    guardarAjustes();
+    nube.error = null; nube.ultima = null;
+    pintarNube();
+  });
+  $("#a-borrar-audios").addEventListener("click", async () => {
+    if ("caches" in window) await caches.delete(CACHE_VOZ);
+    await pintarNube("Listo, se borraron los audios guardados.");
+  });
   $("#a-velocidad").addEventListener("input", (e) => {
     ajustes.velocidad = Number(e.target.value);
     $("#a-velocidad-valor").textContent = `${ajustes.velocidad.toFixed(1)}×`;
@@ -464,6 +574,8 @@ function prepararAjustes() {
     $("#a-codigo").checked = ajustes.decirCodigo;
     $("#a-minimo").value = ajustes.minimo;
     $("#a-pantalla").checked = ajustes.pantalla;
+    $("#a-voz-nube").value = ajustes.vozNube;
+    pintarNube();
     // Solo los extremos: el código completo sirve para escuchar los Yapes.
     const c = codigoVisible(vinculo.codigo).split("-");
     $("#a-vinculo").textContent = `${c[0]} … ${c[5]}`;
@@ -474,9 +586,27 @@ function prepararAjustes() {
   dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
 }
 
-function probarVoz() {
+/** Arma la parte "Voz en la nube" de Ajustes: solo aparece si el servidor tiene la clave en el .env. */
+async function pintarNube(mensaje = null) {
+  $("#grupo-nube").hidden = !nube.disponible;
+  $("#titulo-nube").hidden = !nube.disponible;
+  $("#a-voz-sistema").textContent = nube.disponible ? "Voz del navegador (si falla la nube)" : "Voz";
+  if (!nube.disponible) return;
+  const fish = nube.proveedor === "fish";
+  $("#a-voz-nube-etiqueta").textContent = fish ? "Enlace o código de la voz" : "Identificador de la voz";
+  $("#a-voz-nube").placeholder = nube.conVozPorDefecto ? "Vacío: la voz del .env" : fish ? "fish.audio/m/… o el código" : "Código de la voz";
+  $("#a-proveedor").textContent = fish ? "Fish Audio" : "ElevenLabs";
+  const estado = $("#a-nube-estado");
+  estado.textContent = mensaje ?? nube.error ?? (nube.ultima === "nube" ? "Sonó con la voz en la nube." : "");
+  estado.classList.toggle("error", !mensaje && !!nube.error);
+  $("#a-borrar-audios").textContent = `Borrar audios guardados (${await contarAudios()})`;
+}
+
+async function probarVoz() {
   if (!activado) desbloquearSonido();
-  decir(frasePara(500, "Michael Prueba", "123", opcionesFrase()), { veces: 1 });
+  if ($("#ajustes").open && nube.disponible) pintarNube("Probando…");
+  await decir(frasePara(500, "Michael", null, opcionesFrase()), { veces: 1 });
+  if ($("#ajustes").open) pintarNube();
 }
 
 // ───────────── Arranque ─────────────
@@ -519,6 +649,7 @@ async function iniciar() {
     pintarDia();
   }, 30_000);
 
+  await revisarNube();
   const guardado = cargar("vinculo", null);
   if (guardado && limpiarCodigo(guardado.codigo)) await empezar(guardado);
   else mostrarVista();
