@@ -1,5 +1,8 @@
 package pe.suenapago.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import android.provider.Settings
 import android.view.Gravity
 import androidx.compose.animation.AnimatedVisibility
@@ -423,8 +426,10 @@ fun Hoja(titulo: String, onDismiss: () -> Unit, content: @Composable ColumnScope
         }
         val estado = remember { MutableTransitionState(false).apply { targetState = true } }
         AnimatedVisibility(estado, enter = slideInVertically(tween(340, easing = EaseSube)) { it } + fadeIn(tween(200))) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(Palette.Surf)
+            // En horizontal la hoja no se estira de lado a lado y, si no cabe, se desplaza.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { Column(
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(Palette.Surf)
+                    .verticalScroll(rememberScrollState())
                     .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 30.dp),
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(CircleShape).background(Palette.Line))
@@ -438,7 +443,7 @@ fun Hoja(titulo: String, onDismiss: () -> Unit, content: @Composable ColumnScope
                 }
                 Spacer(Modifier.height(12.dp))
                 content()
-            }
+            } }
         }
     }
 }
@@ -622,7 +627,7 @@ private fun BarraPorHora(valores: LongArray, alto: Dp, radio: Dp, animar: Boolea
  * Vúmetro, total contando hacia arriba, línea de estado, barra por hora y el último Yape.
  */
 @Composable
-fun PanelDelDia(items: List<HistoryEntry>, startOfDay: Long, vu: VuEstado, sub: String) {
+fun PanelDelDia(items: List<HistoryEntry>, startOfDay: Long, vu: VuEstado, sub: String, compacto: Boolean = esBajita()) {
     val hoy = items.filter { it.ts >= startOfDay }
     val total = rememberConteo(hoy.sumOf { it.amountCents })
     val ultimo = hoy.maxByOrNull { it.ts }
@@ -630,20 +635,21 @@ fun PanelDelDia(items: List<HistoryEntry>, startOfDay: Long, vu: VuEstado, sub: 
     Sube(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(forma).degradadoCss(168f, 0f to Palette.AcSoft, 0.68f to Palette.Surf)
-                .border(1.dp, Palette.AcLine, forma).padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 22.dp),
+                .border(1.dp, Palette.AcLine, forma).padding(start = 22.dp, end = 22.dp, top = if (compacto) 14.dp else 26.dp, bottom = if (compacto) 16.dp else 22.dp),
         ) {
-            Vumetro(vu, barras = 9, alto = 52.dp, ancho = 9.dp, espacio = 8.dp)
-            Spacer(Modifier.height(22.dp))
+            Vumetro(vu, barras = 9, alto = if (compacto) 30.dp else 52.dp, ancho = 9.dp, espacio = 8.dp)
+            Spacer(Modifier.height(if (compacto) 12.dp else 22.dp))
             Ceja("Total de hoy · ${hoy.size} ${if (hoy.size == 1) "Yape" else "Yapes"}", Palette.Ink2, size = 12f)
             MontoTexto(
                 Speech.money(total).removePrefix("S/").trim(),
-                MaterialTheme.typography.displayMedium.copy(fontSize = 72.sp, lineHeight = 72.sp),
+                MaterialTheme.typography.displayMedium.copy(fontSize = if (compacto) 56.sp else 72.sp, lineHeight = if (compacto) 56.sp else 72.sp),
                 modifier = Modifier.padding(top = 8.dp),
             )
             Text(sub, Modifier.padding(top = 10.dp), color = Palette.Ink2, style = TextStyle(fontFamily = Texto, fontSize = 14.5.sp))
-            Spacer(Modifier.height(20.dp))
-            BarraPorHora(porHora(hoy), 34.dp, 4.dp, animar = true)
-            if (ultimo != null) {
+            Spacer(Modifier.height(if (compacto) 14.dp else 20.dp))
+            BarraPorHora(porHora(hoy), if (compacto) 22.dp else 34.dp, 4.dp, animar = true)
+            // En horizontal el último Yape ya se ve en la lista de al lado: se omite para que las acciones queden a la vista.
+            if (ultimo != null && !compacto) {
                 Spacer(Modifier.height(22.dp))
                 UltimoYape(
                     ultimo,
@@ -677,10 +683,11 @@ fun UltimoYape(e: HistoryEntry, modifier: Modifier = Modifier, avatar: Dp = 42.d
 /** Las dos acciones grandes del inicio: Modo mostrador y Probar/Repetir. */
 @Composable
 fun Acciones(otro: String, iconoOtro: Ico, onMostrador: () -> Unit, onOtro: () -> Unit, otroActivo: Boolean = true) {
-    Sube(60, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
+    val alto = if (esBajita()) 52.dp else 62.dp
+    Sube(60, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (esBajita()) 12.dp else 14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Boton("Modo mostrador", onMostrador, Modifier.weight(1f), icono = Ico.PANTALLA, completo = false, alto = 62.dp)
-            Boton(otro, onOtro, estilo = EstiloBoton.SOFT, icono = iconoOtro, chico = true, enabled = otroActivo, alto = 62.dp)
+            Boton("Modo mostrador", onMostrador, Modifier.weight(1f), icono = Ico.PANTALLA, completo = false, alto = alto)
+            Boton(otro, onOtro, estilo = EstiloBoton.SOFT, icono = iconoOtro, chico = true, enabled = otroActivo, alto = alto)
         }
     }
 }

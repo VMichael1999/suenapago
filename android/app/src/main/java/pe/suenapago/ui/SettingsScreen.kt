@@ -1,5 +1,8 @@
 package pe.suenapago.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,8 +66,7 @@ fun SettingsScreen(a: AppActions) {
     val s by prefs.state.collectAsStateWithLifecycle()
     var advanced by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Nav("Ajustes", onBack = a::back)
+    val escucha: @Composable ColumnScope.() -> Unit = {
 
         Grupo("Cómo se escucha", arriba = 20.dp) {
             Caja {
@@ -124,6 +126,8 @@ fun SettingsScreen(a: AppActions) {
             }
         }
 
+    }
+    val resto: @Composable ColumnScope.() -> Unit = {
         VozGrupo(s, prefs)
 
         if (s.mode == Mode.BOCINA) {
@@ -162,6 +166,20 @@ fun SettingsScreen(a: AppActions) {
             Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 32.dp), color = Palette.Ink3,
             style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp),
         )
+    }
+
+    if (esAncha()) {
+        // Horizontal: a la izquierda cómo suena (lo que más se toca); a la derecha voz, pantalla y ayuda.
+        DosPaneles(
+            izquierda = { Nav("Ajustes", onBack = a::back); escucha() },
+            derecha = { Spacer(Modifier.height(50.dp)); resto() },
+        )
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Nav("Ajustes", onBack = a::back)
+            escucha()
+            resto()
+        }
     }
 }
 

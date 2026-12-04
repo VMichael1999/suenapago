@@ -1,5 +1,10 @@
 package pe.suenapago.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,28 +82,81 @@ fun HistoryScreen(a: AppActions, emisor: Boolean) {
     var borrarTodo by remember { mutableStateOf(false) }
     var borrarDia by remember { mutableStateOf<DayGroup?>(null) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Nav("Historial", onBack = a::back, derecha = { BotonIcono(Ico.BASURA, "Borrar el historial", { if (items.isNotEmpty()) borrarTodo = true }) })
-        TotalDelDia(items, HistoryStore.startOfToday())
-        if (groups.isEmpty()) {
-            Grupo { Caja { EmptyNote("Todavía no hay Yapes registrados.") } }
+    val cabeceraDia: @Composable (DayGroup) -> Unit = { g ->
+        Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ceja("${dayLabel(g.dayStart)} · ${Speech.money(g.totalCents).removePrefix("S/").trim()}", Palette.Ink3, Modifier.weight(1f))
+            Text(
+                "Borrar día", color = Palette.Ac2,
+                style = TextStyle(fontFamily = Texto, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp),
+                modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).clickable { borrarDia = g }.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
         }
-        groups.forEach { g ->
-            Grupo(null) {
-                Row(Modifier.padding(start = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Ceja("${dayLabel(g.dayStart)} · ${Speech.money(g.totalCents).removePrefix("S/").trim()}", Palette.Ink3, Modifier.weight(1f))
-                    Text(
-                        "Borrar día", color = Palette.Ac2,
-                        style = TextStyle(fontFamily = Texto, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp),
-                        modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).clickable { borrarDia = g }.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+    }
+    val navHistorial: @Composable () -> Unit = {
+        Nav("Historial", onBack = a::back, derecha = { BotonIcono(Ico.BASURA, "Borrar el historial", { if (items.isNotEmpty()) borrarTodo = true }) })
+    }
+
+    if (esAncha()) {
+        // Horizontal: a la izquierda el total y el índice de días; a la derecha los Yapes.
+        // Tocar un día en el índice lleva la lista a ese día.
+        val lista = rememberLazyListState()
+        val alcance = rememberCoroutineScope()
+        // Posición de la cabecera de cada día en la lista (cabecera + sus Yapes).
+        val inicioDe = remember(groups) {
+            var i = 0
+            groups.associate { g -> (g.dayStart to i).also { i += 1 + g.items.size } }
+        }
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(0.9f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                navHistorial()
+                TotalDelDia(items, HistoryStore.startOfToday())
+                if (groups.isNotEmpty()) {
+                    Grupo("Días") {
+                        Caja {
+                            groups.forEachIndexed { i, g ->
+                                FilaAjuste(
+                                    Ico.LISTA, dayLabel(g.dayStart), "${g.items.size} ${if (g.items.size == 1) "Yape" else "Yapes"}",
+                                    etiqueta = Speech.money(g.totalCents).removePrefix("S/").trim(), chevron = true, divisor = i > 0,
+                                    onClick = { alcance.launch { lista.animateScrollToItem(inicioDe[g.dayStart] ?: 0) } },
+                                )
+                            }
+                        }
+                    }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    g.items.forEachIndexed { i, e -> key(e.id) { DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }, indice = i) } }
+                Spacer(Modifier.height(24.dp))
+            }
+            LazyColumn(
+                Modifier.weight(1.1f).fillMaxHeight(), state = lista,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 24.dp),
+            ) {
+                if (groups.isEmpty()) item { Caja { EmptyNote("Todavía no hay Yapes registrados.") } }
+                groups.forEachIndexed { gi, g ->
+                    item(key = "d" + g.dayStart) { Box(Modifier.padding(top = if (gi == 0) 0.dp else 14.dp)) { cabeceraDia(g) } }
+                    g.items.forEachIndexed { i, e ->
+                        item(key = e.id) {
+                            Box(Modifier.padding(bottom = 8.dp)) { DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }, indice = i) }
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            navHistorial()
+            TotalDelDia(items, HistoryStore.startOfToday())
+            if (groups.isEmpty()) {
+                Grupo { Caja { EmptyNote("Todavía no hay Yapes registrados.") } }
+            }
+            groups.forEach { g ->
+                Grupo(null) {
+                    cabeceraDia(g)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        g.items.forEachIndexed { i, e -> key(e.id) { DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }, indice = i) } }
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
     }
 
     if (borrarTodo) Hoja("¿Borrar el historial?", { borrarTodo = false }) {
@@ -151,7 +209,7 @@ fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit, ind
 
 /** Para las pantallas de inicio: "Lo de hoy" (los 5 últimos) y acceso al historial completo. */
 @Composable
-fun ListaDeHoy(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, emptyText: String) {
+fun ListaDeHoy(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, emptyText: String, cuantos: Int = 5) {
     val hoy = items.filter { it.ts >= HistoryStore.startOfToday() }.sortedByDescending { it.ts }
     Sube(100, Modifier.fillMaxWidth()) {
         if (hoy.isEmpty()) {
@@ -159,9 +217,9 @@ fun ListaDeHoy(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, emptyT
         } else {
             Grupo("Lo de hoy") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hoy.take(5).forEachIndexed { i, e -> FilaYape(e, meta(e, emisor), i) }
+                    hoy.take(cuantos).forEachIndexed { i, e -> FilaYape(e, meta(e, emisor), i) }
                 }
-                if (hoy.size > 5) Txt("Ver los ${hoy.size} de hoy", { a.navigate(Route.HISTORY) }, centrado = true)
+                if (hoy.size > cuantos) Txt("Ver los ${hoy.size} de hoy", { a.navigate(Route.HISTORY) }, centrado = true)
             }
         }
     }

@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 enum class Ico(vararg val trazos: String) {
     ATRAS("M15 19l-7-7 7-7"),
     CHEV("M9 18l6-6-6-6"),
+    LINTERNA("M8 2.5h8l-1.5 5h-5L8 2.5z", "M9.5 7.5h5v11.5a2.5 2.5 0 0 1-5 0V7.5z", "M12 11.5v2.5"),
+    TECLADO("M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M7 10h.01M11 10h.01M15 10h.01M7 14h10"),
     CERRAR("M18 6L6 18M6 6l12 12"),
     CHECK("M20 6L9 17l-5-5"),
     BOCINA("M4 9v6h4l5 4V5L8 9H4z", "M16.5 8.5a5 5 0 0 1 0 7", "M19.5 5.5a9 9 0 0 1 0 13"),

@@ -50,12 +50,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Escáner de QR en vertical -->
-        <activity
-            android:name="com.journeyapps.barcodescanner.CaptureActivity"
-            android:screenOrientation="fullSensor"
-            tools:replace="screenOrientation" />
-
         <service
             android:name=".emisor.YapeListenerService"
             android:exported="true"

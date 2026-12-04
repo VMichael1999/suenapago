@@ -230,3 +230,5 @@ El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñ
 1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
 2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
 3. Opcional: widget con el total del día, soporte para Plin.
+4. **Diseño adaptativo en horizontal:** hoy la app solo está pensada para vertical. En modo horizontal cada pantalla debe tener su propio diseño: Hoy, Historial, Ajustes y modo mostrador.
+5. **Versión web para vincular:** un apartado web donde se escribe el código de vinculación (el de 24 caracteres), porque la web no puede escanear el QR. Con ese código se vincula al celular.

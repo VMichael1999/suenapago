@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -146,7 +147,7 @@ fun EmisorScreen(a: AppActions) {
         else -> VuEstado.MUDO
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val principal: @Composable ColumnScope.() -> Unit = {
         Marca(lamparaEmisor.first, lamparaEmisor.second)
 
         if (!setupDone) {
@@ -181,11 +182,8 @@ fun EmisorScreen(a: AppActions) {
             })
         }
 
-        ListaDeHoy(
-            a, history, emisor = true,
-            emptyText = if (setupDone) "Aún no llegan Yapes hoy." else "Termina la configuración de arriba para empezar.",
-        )
-
+    }
+    val extra: @Composable ColumnScope.() -> Unit = {
         if (setupDone) {
             Sube(140, Modifier.fillMaxWidth()) {
                 Grupo {
@@ -204,7 +202,23 @@ fun EmisorScreen(a: AppActions) {
                 }
             }
         }
-        Spacer(Modifier.height(28.dp))
+    }
+    val emptyText = if (setupDone) "Aún no llegan Yapes hoy." else "Termina la configuración para empezar."
+
+    if (esAncha()) {
+        // Horizontal: a la izquierda el estado y la plata de hoy; a la derecha la lista y la bocina.
+        DosPaneles(
+            izquierda = principal,
+            derecha = { Spacer(Modifier.height(6.dp)); ListaDeHoy(a, history, emisor = true, emptyText = emptyText, cuantos = 10); extra() },
+            pesoIzquierda = 1.1f,
+        )
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            principal()
+            ListaDeHoy(a, history, emisor = true, emptyText = if (setupDone) emptyText else "Termina la configuración de arriba para empezar.")
+            extra()
+            Spacer(Modifier.height(28.dp))
+        }
     }
 }
 
@@ -221,12 +235,14 @@ fun PairScreen(a: AppActions) {
     // (aquí y en la bocina), este celular deja de hablar. Se puede volver a activar abajo.
     LaunchedEffect(Unit) { if (prefs.current.speakLocally) prefs.setSpeakLocally(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Nav("Vincular bocina", onBack = a::back, centrado = true)
-        if (pairing == null) {
+    if (pairing == null) {
+        Column(Modifier.fillMaxSize()) {
+            Nav("Vincular bocina", onBack = a::back, centrado = true)
             Text("No hay código. Vuelve a elegir el modo Emisor en Ajustes.", Modifier.padding(22.dp), color = Palette.Ink2)
-            return@Column
         }
+    } else {
+        val parteQr: @Composable ColumnScope.() -> Unit = {
+        Nav("Vincular bocina", onBack = a::back, centrado = true)
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp)) {
             Text(
                 "Muéstrale esto\nal otro celular", color = Palette.Ink,
@@ -242,9 +258,11 @@ fun PairScreen(a: AppActions) {
         Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
             Image(
                 bmp.asImageBitmap(), contentDescription = "Código QR de vinculación",
-                modifier = Modifier.size(272.dp).clip(MaterialTheme.shapes.medium).background(Color.White).padding(16.dp),
+                modifier = Modifier.size(if (esBajita()) 220.dp else 272.dp).clip(MaterialTheme.shapes.medium).background(Color.White).padding(16.dp),
             )
         }
+        }
+        val parteCodigo: @Composable ColumnScope.() -> Unit = {
         val grupos = pairing.displayCode().split("-")
         Column(
             Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 20.dp).tarjeta(MaterialTheme.shapes.small, Palette.Surf2).padding(16.dp),
@@ -283,7 +301,17 @@ fun PairScreen(a: AppActions) {
                 }
             }
         }
-        Spacer(Modifier.height(40.dp))
+        }
+        if (esAncha()) {
+            // Horizontal: el QR a la izquierda (lo que apunta la cámara) y el código y opciones a la derecha.
+            DosPaneles(izquierda = parteQr, derecha = { Spacer(Modifier.height(30.dp)); parteCodigo() })
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                parteQr()
+                parteCodigo()
+                Spacer(Modifier.height(40.dp))
+            }
+        }
     }
 
     if (confirmReset) Hoja("¿Generar un código nuevo?", { confirmReset = false }) {
