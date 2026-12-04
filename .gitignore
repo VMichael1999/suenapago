@@ -3,3 +3,4 @@
 *.keystore
 local.properties
 .env
+.DS_Store
