@@ -155,7 +155,7 @@ fun SoundTest(onPlay: () -> Unit, onHeard: () -> Unit, onOpenVoice: () -> Unit) 
         Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icono(Ico.VOZ, tint = Palette.Ink2)
             Text(
-                "“Recibiste un Yape de 5 soles de Daniela Tor”", Modifier.weight(1f), color = Palette.Ink,
+                "“Recibiste un Yape de 5 soles de Michael”", Modifier.weight(1f), color = Palette.Ink,
                 style = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 21.7.sp, letterSpacing = (-0.01).em),
             )
         }

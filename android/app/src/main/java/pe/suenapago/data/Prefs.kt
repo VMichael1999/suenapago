@@ -1,5 +1,6 @@
 package pe.suenapago.data
 
+import pe.suenapago.BuildConfig
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
@@ -41,6 +42,12 @@ class Prefs private constructor(ctx: Context) {
         val keepScreenOn: Boolean,
         /** Modo mostrador de la bocina: cifra enorme, una sola cosa que leer. */
         val kioskMode: Boolean,
+        /** Motor de voz: false = la del celular, true = voz en la nube con clave propia. */
+        val cloudVoice: Boolean,
+        /** true = Fish Audio (voces de la comunidad), false = ElevenLabs. */
+        val cloudFish: Boolean,
+        val cloudKey: String,
+        val cloudVoiceId: String,
         val deviceName: String,
         val speakerName: String,
         /** La persona ya pasó por la pantalla de "inicio automático" de su marca. */
@@ -69,6 +76,7 @@ class Prefs private constructor(ctx: Context) {
                 template = runCatching { SpeechTemplate.valueOf(sp.getString(K_TEMPLATE, "FULL")!!) }.getOrDefault(SpeechTemplate.FULL),
                 nameMode = readNameMode(),
                 sayCode = sp.getBoolean(K_SAY_CODE, false),
+                custom = sp.getString(K_CUSTOM_PHRASE, "") ?: "",
             ),
             speechRate = sp.getFloat(K_RATE, 1.0f),
             chime = sp.getBoolean(K_CHIME, true),
@@ -81,6 +89,10 @@ class Prefs private constructor(ctx: Context) {
             captureEnabled = sp.getBoolean(K_CAPTURE, true),
             keepScreenOn = sp.getBoolean(K_SCREEN_ON, false),
             kioskMode = sp.getBoolean(K_KIOSK, false),
+            cloudVoice = FIJA || sp.getBoolean(K_CLOUD_ON, false),
+            cloudFish = if (FIJA) BuildConfig.CLOUD_PROVIDER != "eleven" else sp.getBoolean(K_CLOUD_FISH, false),
+            cloudKey = if (FIJA) BuildConfig.CLOUD_KEY else sp.getString(K_CLOUD_KEY, "") ?: "",
+            cloudVoiceId = (sp.getString(K_CLOUD_VOICE, "") ?: "").ifBlank { if (FIJA) BuildConfig.CLOUD_VOICE_ID else "" },
             deviceName = sp.getString(K_DEVICE, null) ?: (Build.MODEL ?: "Android"),
             speakerName = sp.getString(K_SPEAKER, null) ?: "Bocina",
             autostartDone = sp.getBoolean(K_AUTOSTART_DONE, false),
@@ -109,6 +121,7 @@ class Prefs private constructor(ctx: Context) {
     fun setSpeakLocally(b: Boolean) = edit { putBoolean(K_SPEAK_LOCAL, b) }
     fun setTemplate(t: SpeechTemplate) = edit { putString(K_TEMPLATE, t.name) }
     fun setNameMode(m: NameMode) = edit { putString(K_NAME_MODE, m.name) }
+    fun setCustomPhrase(t: String) = edit { putString(K_CUSTOM_PHRASE, t.take(140)) }
     fun setSayCode(b: Boolean) = edit { putBoolean(K_SAY_CODE, b) }
     fun setRate(r: Float) = edit { putFloat(K_RATE, r) }
     fun setChime(b: Boolean) = edit { putBoolean(K_CHIME, b) }
@@ -121,6 +134,10 @@ class Prefs private constructor(ctx: Context) {
     fun setCapture(b: Boolean) = edit { putBoolean(K_CAPTURE, b) }
     fun setKeepScreenOn(b: Boolean) = edit { putBoolean(K_SCREEN_ON, b) }
     fun setKioskMode(b: Boolean) = edit { putBoolean(K_KIOSK, b) }
+    fun setCloudVoice(b: Boolean) = edit { putBoolean(K_CLOUD_ON, b) }
+    fun setCloudFish(b: Boolean) = edit { putBoolean(K_CLOUD_FISH, b) }
+    fun setCloudKey(s: String) = edit { putString(K_CLOUD_KEY, s.trim()) }
+    fun setCloudVoiceId(s: String) = edit { putString(K_CLOUD_VOICE, s.trim()) }
     fun setDeviceName(s: String) = edit { putString(K_DEVICE, s.trim().take(30)) }
     fun setSpeakerName(s: String) = edit { putString(K_SPEAKER, s.trim().take(30)) }
     fun setAutostartDone(b: Boolean) = edit { putBoolean(K_AUTOSTART_DONE, b) }
@@ -148,6 +165,8 @@ class Prefs private constructor(ctx: Context) {
         set(v) { sp.edit().putLong(K_EMISOR_SEEN, v).apply() }
 
     companion object {
+        /** La voz en la nube viene fijada al compilar (la clave y el proveedor de fábrica no se muestran; el código de la voz sí se puede cambiar en Ajustes). */
+        val FIJA: Boolean get() = BuildConfig.CLOUD_KEY.isNotBlank()
         /** Paquete de Yape en Google Play. Se puede editar en Ajustes si cambia. */
         const val YAPE_PACKAGE = "com.bcp.innovacxion.yapeapp"
         val DEFAULT_PACKAGES = setOf(YAPE_PACKAGE)
@@ -165,6 +184,7 @@ class Prefs private constructor(ctx: Context) {
         private const val K_BOOST = "boost_volume"
         private const val K_VOLUME = "volume_percent"
         private const val K_REPEAT_TIMES = "repeat_times"
+        private const val K_CUSTOM_PHRASE = "custom_phrase"
         private const val K_SAY_CODE = "say_code"
         private const val K_RATE = "rate"
         private const val K_CHIME = "chime"
@@ -173,6 +193,10 @@ class Prefs private constructor(ctx: Context) {
         private const val K_CAPTURE = "capture"
         private const val K_SCREEN_ON = "screen_on"
         private const val K_KIOSK = "kiosk_mode"
+        private const val K_CLOUD_ON = "cloud_voice"
+        private const val K_CLOUD_FISH = "cloud_fish"
+        private const val K_CLOUD_KEY = "cloud_key"
+        private const val K_CLOUD_VOICE = "cloud_voice_id"
         private const val K_DEVICE = "device_name"
         private const val K_SPEAKER = "speaker_name"
         private const val K_LAST_MSG_ID = "last_msg_id"

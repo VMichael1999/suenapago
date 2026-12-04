@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import pe.suenapago.core.Speech
 import pe.suenapago.data.EventLog
 import pe.suenapago.data.Prefs
+import java.io.File
 import java.util.Locale
 import java.util.UUID
 
@@ -156,6 +159,54 @@ class Announcer private constructor(ctx: Context) {
     }
 
     private fun speakNow(job: Job) {
+        val p = Prefs.get(app).current
+        if (p.cloudVoice && p.cloudKey.isNotBlank() && p.cloudVoiceId.isNotBlank()) speakCloud(job, p.cloudFish, p.cloudKey, p.cloudVoiceId)
+        else speakTts(job)
+    }
+
+    /**
+     * Voz en la nube: pide (o toma de la caché) el audio y lo reproduce. Si no se consigue a tiempo,
+     * habla la voz del celular, así la bocina nunca se queda muda.
+     */
+    private fun speakCloud(job: Job, fish: Boolean, key: String, voiceId: String) {
+        val id = "cloud-" + UUID.randomUUID()
+        inFlight[id] = job
+        beginAnnouncement()
+        Thread {
+            val f = CloudVoice.fetch(app, fish, key, voiceId, job.text)
+            main.post {
+                if (f == null) {
+                    EventLog.log(app, "Voz en la nube no disponible (${CloudVoice.lastError}); se usa la del celular")
+                    inFlight.remove(id)
+                    speakTts(job)
+                } else playCloud(f, job, id, job.times, first = true)
+            }
+        }.start()
+    }
+
+    private fun playCloud(f: File, job: Job, id: String, left: Int, first: Boolean) {
+        if (first && job.chime) playChime()
+        val mp = MediaPlayer()
+        fun done(failed: Boolean) {
+            runCatching { mp.release() }
+            if (failed && first) { inFlight.remove(id); speakTts(job); return }
+            if (!failed && left > 1) main.postDelayed({ playCloud(f, job, id, left - 1, first = false) }, REPEAT_PAUSE_MS)
+            else { inFlight.remove(id); endAnnouncementIfIdle() }
+        }
+        try {
+            mp.setAudioAttributes(attrs)
+            mp.setDataSource(f.path)
+            mp.setOnPreparedListener {
+                runCatching { it.playbackParams = PlaybackParams().setSpeed(job.rate.coerceIn(0.5f, 2f)) }
+                main.postDelayed({ _speaking.value = true; runCatching { it.start() } }, if (first && job.chime) 250 else 1)
+            }
+            mp.setOnCompletionListener { done(false) }
+            mp.setOnErrorListener { _, _, _ -> done(true); true }
+            mp.prepareAsync()
+        } catch (e: Exception) { done(true) }
+    }
+
+    private fun speakTts(job: Job) {
         val engine = tts ?: return restartWith(job)
         beginAnnouncement()
         if (job.chime) playChime()
@@ -188,7 +239,18 @@ class Announcer private constructor(ctx: Context) {
         endAnnouncementIfIdle()
     }
 
+    /** Red de seguridad: si algo no avisó que terminó, se da el anuncio por acabado para no quedar "hablando" para siempre. */
+    private val watchdog = Runnable {
+        if (inFlight.isNotEmpty() || _speaking.value) {
+            EventLog.log(app, "Voz: el anuncio no terminó a tiempo; se cierra")
+            inFlight.clear()
+            endAnnouncementIfIdle()
+        }
+    }
+
     private fun beginAnnouncement() {
+        main.removeCallbacks(watchdog)
+        main.postDelayed(watchdog, 45_000)
         if (wakeLock?.isHeld != true) {
             wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SuenaPago:voz").apply {
                 setReferenceCounted(false); acquire(60_000)
@@ -214,6 +276,7 @@ class Announcer private constructor(ctx: Context) {
 
     private fun endAnnouncementIfIdle() {
         if (inFlight.isNotEmpty()) return
+        main.removeCallbacks(watchdog)
         _speaking.value = false
         restoreVolume?.let { v -> runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0) } }
         restoreVolume = null

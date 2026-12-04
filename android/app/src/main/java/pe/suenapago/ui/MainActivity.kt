@@ -228,9 +228,13 @@ class MainActivity : ComponentActivity(), AppActions {
             if (withTimeoutOrNull(5_000) { announcer.speaking.first { it } } == null) return@LaunchedEffect
             val inicio = System.currentTimeMillis()
             llegada = e
-            announcer.speaking.first { !it }
-            delay((2_500 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
-            llegada = null
+            // Siempre se cierra: con tope de espera, y también si otro Yape cancela esta espera.
+            try {
+                withTimeoutOrNull(25_000) { announcer.speaking.first { !it } }
+                delay((2_500 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
+            } finally {
+                if (llegada?.id == e.id) llegada = null
+            }
         }
 
         AnimatedVisibility(visible = llegada != null, enter = fadeIn(tween(260)), exit = fadeOut(tween(260))) {

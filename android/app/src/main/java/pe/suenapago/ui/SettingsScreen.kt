@@ -47,6 +47,7 @@ import pe.suenapago.data.HistoryStore
 import pe.suenapago.data.Mode
 import pe.suenapago.data.Prefs
 import pe.suenapago.speech.Announcer
+import pe.suenapago.speech.CloudVoice
 import kotlin.math.abs
 
 /**
@@ -67,7 +68,7 @@ fun SettingsScreen(a: AppActions) {
 
         Grupo("Cómo se escucha", arriba = 20.dp) {
             Caja {
-                val frase = Speech.phraseFor(500, "Daniela Tor", null, s.speech)
+                val frase = Speech.phraseFor(500, "Michael", null, s.speech)
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp)) {
                     Lbl("Va a decir", Modifier.padding(bottom = 10.dp))
                     Text(
@@ -91,6 +92,24 @@ fun SettingsScreen(a: AppActions) {
                     )
                 }
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+                    var frasePropia by remember { mutableStateOf(s.speech.custom) }
+                    Lbl("Tu propia frase (opcional)", Modifier.padding(bottom = 10.dp))
+                    OutlinedTextField(
+                        value = frasePropia, onValueChange = { frasePropia = it.take(140); prefs.setCustomPhrase(frasePropia) },
+                        placeholder = { Text("Ej.: Llegó un yape de {monto} de {nombre}") },
+                        minLines = 2, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Boton("+ monto", { frasePropia = (frasePropia.trimEnd() + " " + Speech.SLOT_AMOUNT).trim(); prefs.setCustomPhrase(frasePropia) }, estilo = EstiloBoton.SOFT, chico = true, completo = false)
+                        Boton("+ nombre", { frasePropia = (frasePropia.trimEnd() + " " + Speech.SLOT_NAME).trim(); prefs.setCustomPhrase(frasePropia) }, estilo = EstiloBoton.SOFT, chico = true, completo = false)
+                        if (frasePropia.isNotBlank()) Txt("Borrar", { frasePropia = ""; prefs.setCustomPhrase("") })
+                    }
+                    Text(
+                        "{monto} y {nombre} se cambian solos por el Yape que llegue; el resto lo dice tal cual. Vacía = frase normal.",
+                        Modifier.padding(top = 8.dp), color = Palette.Ink3, style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp, lineHeight = 19.sp),
+                    )
+                }
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Lbl("Velocidad de la voz", Modifier.padding(bottom = 10.dp))
                     val rateIdx = Prefs.RATES.indices.minByOrNull { abs(Prefs.RATES[it].second - s.speechRate) } ?: 1
                     SelectorPildora(Prefs.RATES.map { it.first }, rateIdx, { i -> prefs.setRate(Prefs.RATES[i].second) })
@@ -104,6 +123,8 @@ fun SettingsScreen(a: AppActions) {
                 }
             }
         }
+
+        VozGrupo(s, prefs)
 
         if (s.mode == Mode.BOCINA) {
             Grupo("Pantalla") {
@@ -141,6 +162,54 @@ fun SettingsScreen(a: AppActions) {
             Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 32.dp), color = Palette.Ink3,
             style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp),
         )
+    }
+}
+
+/** Elegir la voz: la del celular (por defecto) o una voz en la nube con clave propia. */
+@Composable
+private fun VozGrupo(s: Prefs.State, prefs: Prefs) {
+    val ctx = LocalContext.current
+    var key by remember { mutableStateOf(s.cloudKey) }
+    var voice by remember { mutableStateOf(s.cloudVoiceId) }
+    var err by remember { mutableStateOf<String?>(null) }
+    Grupo("Voz") {
+        Caja {
+            if (!Prefs.FIJA) Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = if (s.cloudVoice) 6.dp else 18.dp)) {
+                Lbl("¿Qué voz usar?", Modifier.padding(bottom = 10.dp))
+                SelectorPildora(listOf("La del celular", "Voz en la nube"), if (s.cloudVoice) 1 else 0, { prefs.setCloudVoice(it == 1) })
+            }
+            if (s.cloudVoice) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!Prefs.FIJA) SelectorPildora(listOf("ElevenLabs", "Fish Audio"), if (s.cloudFish) 1 else 0, { prefs.setCloudFish(it == 1) })
+                    if (!Prefs.FIJA) OutlinedTextField(
+                        value = key, onValueChange = { key = it; prefs.setCloudKey(it) },
+                        label = { Text(if (s.cloudFish) "Clave de Fish Audio" else "Clave de ElevenLabs") }, singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = voice, onValueChange = { voice = it; prefs.setCloudVoiceId(it) },
+                        label = { Text(if (s.cloudFish) "Enlace o código de la voz" else "Identificador de la voz") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Boton(
+                        "Probar esta voz", {
+                            val frase = Speech.phraseFor(500, "Michael", null, s.speech)
+                            Announcer.get(ctx).say(frase, s.speechRate, s.chime, 1)
+                            err = null
+                        },
+                        estilo = EstiloBoton.SOFT, icono = Ico.PLAY, chico = true, enabled = s.cloudKey.isNotBlank() && s.cloudVoiceId.isNotBlank(),
+                    )
+                    err?.let { Text(it, color = Palette.Ink2) }
+                    Text(
+                        "Usa solo voces que tengas derecho a usar. SuenaPago no trae voces de personajes ni de otras personas. " +
+                            "Cada frase nueva se pide una vez y se guarda; si falla o no hay internet, habla la voz del celular.",
+                        color = Palette.Ink3, style = TextStyle(fontFamily = Texto, fontSize = 12.5.sp, lineHeight = 19.sp),
+                    )
+                    Txt("Borrar audios guardados (${CloudVoice.cacheCount(ctx)})", { CloudVoice.clearCache(ctx); err = "Listo, se borraron los audios guardados." })
+                }
+            }
+        }
     }
 }
 

@@ -1,3 +1,58 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#0F5C57"/>
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Base carbón-violeta oscuro (#0E0A14) -->
+    <path
+        android:fillColor="#0E0A14"
+        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Foco radial principal morado de estudio (#361358 -> #1C0E2D -> #0E0A14) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="45.4"
+                android:centerY="41.0"
+                android:gradientRadius="70.2"
+                android:type="radial">
+                <item android:color="#FF361358" android:offset="0.0" />
+                <item android:color="#FF1C0E2D" android:offset="0.52" />
+                <item android:color="#FF0E0A14" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Rebote ambiental esmeralda suave del lado de las ondas (#5FCF86 al 11%) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="75.6"
+                android:centerY="60.5"
+                android:gradientRadius="43.2"
+                android:type="radial">
+                <item android:color="#1C5FCF86" android:offset="0.0" />
+                <item android:color="#085FCF86" android:offset="0.55" />
+                <item android:color="#005FCF86" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Brillo cenital diagonal sutil (#C78CF2 al 8%) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="68"
+                android:endY="68"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#14C78CF2" android:offset="0.0" />
+                <item android:color="#00C78CF2" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

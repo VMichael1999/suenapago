@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon-512.png" width="124" height="124" alt="Ícono 3D de SuenaPago" />
+
 # SuenaPago
 
 **App Android que anuncia en voz alta cada Yape que recibes.**
@@ -18,9 +20,40 @@
 
 App Android que anuncia en voz alta cada Yape que recibes. Puede leerlos en el mismo celular donde está Yape o enviarlos a otro celular que funciona como **bocina**.
 
-> "Recibiste un Yape de 5 soles de Daniela Tor"
+> "Recibiste un Yape de 5 soles de Michael"
 
 SuenaPago no es una app oficial de Yape ni del BCP. "SuenaPago" es un nombre de trabajo: no uses el nombre ni el logo de Yape si la publicas.
+
+---
+
+## Capturas
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-bienvenida.png" width="200" alt="Bienvenida" /><br /><sub><b>Bienvenida</b><br />una sola pregunta</sub></td>
+    <td align="center"><img src="docs/screenshots/02-paso-configuracion.png" width="200" alt="Configuración paso a paso" /><br /><sub><b>Paso a paso</b><br />un paso a la vez</sub></td>
+    <td align="center"><img src="docs/screenshots/03-hoy-bocina.png" width="200" alt="Pantalla Hoy de la bocina" /><br /><sub><b>Hoy</b><br />total del día y acciones</sub></td>
+    <td align="center"><img src="docs/screenshots/05-llegada.png" width="200" alt="Llegada de un Yape" /><br /><sub><b>Llegada</b><br />cuando suena un Yape</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/04-mostrador.png" width="200" alt="Modo mostrador" /><br /><sub><b>Mostrador</b><br />el total, grande</sub></td>
+    <td align="center"><img src="docs/screenshots/06-historial.png" width="200" alt="Historial" /><br /><sub><b>Historial</b><br />por día</sub></td>
+    <td align="center"><img src="docs/screenshots/09-frase-personalizada.png" width="200" alt="Frase personalizada" /><br /><sub><b>Tu propia frase</b><br />con {monto} y {nombre}</sub></td>
+    <td align="center"><img src="docs/screenshots/10-voz.png" width="200" alt="Voz en la nube" /><br /><sub><b>Voz</b><br />cambiable</sub></td>
+  </tr>
+</table>
+
+**Celular con Yape (Emisor)**, desde un Motorola:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/13-emisor-todo-listo.png" width="200" alt="Emisor: todo listo" /><br /><sub><b>Todo listo</b><br />el Emisor activo</sub></td>
+    <td align="center"><img src="docs/screenshots/11-emisor-ajustes.png" width="200" alt="Ajustes del Emisor" /><br /><sub><b>Ajustes</b><br />cómo se escucha</sub></td>
+    <td align="center"><img src="docs/screenshots/12-emisor-voz.png" width="200" alt="Voz en el Emisor" /><br /><sub><b>Voz</b><br />código de la voz</sub></td>
+  </tr>
+</table>
+
+Los datos de las capturas son ficticios o están recortados: del celular con Yape solo se muestran pantallas sin nombres ni montos reales.
 
 ---
 
@@ -70,9 +103,20 @@ Detalle de cada pantalla:
 Puedes vincular varias bocinas al mismo Emisor. Todas suenan.
 
 ### Ajustes de voz
-- **Nombre de quien te yapea:** solo nombre ("…de Daniela"), nombre y apellido ("…de Daniela Tor") o no decirlo.
+- **Nombre de quien te yapea:** solo nombre ("…de Michael"), nombre y apellido ("…de Michael Valdiviezo") o no decirlo.
+- **Tu propia frase (opcional):** escribe lo que quieras con dos huecos fijos que la app rellena sola: `{monto}` ("5 soles") y `{nombre}`. Por ejemplo, `Atención, llegó un yape de {monto} de {nombre}`. Los botones **+ monto** y **+ nombre** los insertan. Vacía, se usa la frase normal.
 - **Repetir el anuncio:** se activa o desactiva. Si está activo, cada Yape se dice 2 o 3 veces, con una pausa corta entre cada una. Las pruebas se dicen una sola vez.
 - Tipo de frase, velocidad, tono antes de hablar, código de seguridad y monto mínimo.
+
+### Voz en la nube (opcional)
+Por defecto habla la voz del celular (gratis y sin internet). Se puede cambiar por una voz en la nube de [Fish Audio](https://fish.audio) o de [ElevenLabs](https://elevenlabs.io):
+
+1. Crea tu clave de API en el proveedor y copia el código de la voz que quieras (en Fish Audio sirve el enlace completo de la voz).
+2. Copia `.env.example` como `.env` en la raíz del proyecto y rellena `VOICE_PROVIDER`, la clave y `VOICE_ID`. El `.env` **no se sube a git**.
+3. Compila e instala. La clave queda dentro del APK: no lo compartas.
+4. En **Ajustes → Voz** cada persona puede cambiar el código de la voz y probarla.
+
+Cada frase nueva se pide una vez y se guarda en el celular. Si falla la clave o no hay internet, habla la voz del celular y el motivo queda en Diagnóstico. SuenaPago **no trae ninguna voz**: usa solo voces que tengas derecho a usar.
 
 ### Historial
 La pantalla principal muestra los Yapes de **hoy**. "Historial (N días)" abre todo agrupado por fecha (Hoy, Ayer, "Jueves 26 de noviembre"…), con la cantidad y el total de cada día. Puedes borrar un Yape (ícono de papelera), un día completo o todo el historial. Siempre pide confirmación.
@@ -173,6 +217,8 @@ cd android
 JAVA_HOME=~/Library/Java/JavaVirtualMachines/jdk-21.0.12.1+1/Contents/Home ./gradlew testDebugUnitTest assembleRelease
 ```
 
+La voz en la nube es opcional: sin `.env` la app compila igual y usa la voz del celular (ver [Voz en la nube](#voz-en-la-nube-opcional)).
+
 El APK queda en `app/build/outputs/apk/release/app-release.apk`. También se puede abrir la carpeta `android/` en Android Studio.
 
 ### Llave de firma (importante)
@@ -180,9 +226,7 @@ El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñ
 
 **Guarda una copia de seguridad de ambos archivos** (USB, nube privada o gestor de contraseñas). Sin ellos no podrás publicar actualizaciones que se instalen encima de esta versión. Si `keystore.properties` no existe, Gradle firma el release con la llave de depuración.
 
-Huella SHA-256 del certificado: `45:B2:75:0A:F4:65:22:D3:BA:46:2C:C8:25:96:B6:C6:50:F7:BB:E9:ED:45:CE:4F:68:AD:1D:8F:56:1C:24:D5`
-
 ## Siguientes pasos sugeridos
 1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
 2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
-3. Opcional: voz o tono personalizado, widget con el total del día, soporte para Plin.
+3. Opcional: widget con el total del día, soporte para Plin.
