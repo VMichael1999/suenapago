@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -125,12 +127,19 @@ fun EmisorScreen(a: AppActions) {
         ),
     ) + commonSteps(a)
     val setupDone = steps.all { it.done }
+    val sinVoz = state.speakLocally && (tts == Announcer.Status.NO_SPANISH || tts == Announcer.Status.ERROR)
+    val lamparaEmisor = when {
+        !setupDone -> Lamp.OFF to "Sin configurar"
+        sinVoz -> Lamp.BAD to "Sin voz"
+        !serviceOn -> Lamp.WARN to "Reactivando"
+        else -> Lamp.OK to "Activo"
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TopBar("SuenaPago", onSettings = { a.navigate(Route.SETTINGS) })
+        TopBar("SuenaPago") { Lampara(lamparaEmisor.first, lamparaEmisor.second); Spacer(Modifier.width(12.dp)) }
 
         if (!setupDone) {
             SetupCard(steps)

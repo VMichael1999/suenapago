@@ -39,6 +39,8 @@ class Prefs private constructor(ctx: Context) {
         val announceHidden: Boolean,
         val captureEnabled: Boolean,
         val keepScreenOn: Boolean,
+        /** Modo mostrador de la bocina: cifra enorme, una sola cosa que leer. */
+        val kioskMode: Boolean,
         val deviceName: String,
         val speakerName: String,
         /** La persona ya pasó por la pantalla de "inicio automático" de su marca. */
@@ -78,6 +80,7 @@ class Prefs private constructor(ctx: Context) {
             announceHidden = sp.getBoolean(K_ANNOUNCE_HIDDEN, true),
             captureEnabled = sp.getBoolean(K_CAPTURE, true),
             keepScreenOn = sp.getBoolean(K_SCREEN_ON, false),
+            kioskMode = sp.getBoolean(K_KIOSK, false),
             deviceName = sp.getString(K_DEVICE, null) ?: (Build.MODEL ?: "Android"),
             speakerName = sp.getString(K_SPEAKER, null) ?: "Bocina",
             autostartDone = sp.getBoolean(K_AUTOSTART_DONE, false),
@@ -117,6 +120,7 @@ class Prefs private constructor(ctx: Context) {
     fun setAnnounceHidden(b: Boolean) = edit { putBoolean(K_ANNOUNCE_HIDDEN, b) }
     fun setCapture(b: Boolean) = edit { putBoolean(K_CAPTURE, b) }
     fun setKeepScreenOn(b: Boolean) = edit { putBoolean(K_SCREEN_ON, b) }
+    fun setKioskMode(b: Boolean) = edit { putBoolean(K_KIOSK, b) }
     fun setDeviceName(s: String) = edit { putString(K_DEVICE, s.trim().take(30)) }
     fun setSpeakerName(s: String) = edit { putString(K_SPEAKER, s.trim().take(30)) }
     fun setAutostartDone(b: Boolean) = edit { putBoolean(K_AUTOSTART_DONE, b) }
@@ -168,6 +172,7 @@ class Prefs private constructor(ctx: Context) {
         private const val K_ANNOUNCE_HIDDEN = "announce_hidden"
         private const val K_CAPTURE = "capture"
         private const val K_SCREEN_ON = "screen_on"
+        private const val K_KIOSK = "kiosk_mode"
         private const val K_DEVICE = "device_name"
         private const val K_SPEAKER = "speaker_name"
         private const val K_LAST_MSG_ID = "last_msg_id"

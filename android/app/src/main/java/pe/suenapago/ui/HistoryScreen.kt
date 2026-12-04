@@ -1,10 +1,12 @@
 package pe.suenapago.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -145,33 +147,20 @@ private fun DayHeader(g: DayGroup, onDeleteDay: () -> Unit) {
 
 /** Fila del historial con botón de borrar y confirmación en la misma fila. */
 @Composable
-fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit) {
+fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit, indice: Int = 0) {
     var confirm by remember(e.id) { mutableStateOf(false) }
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (confirm) badColor() else MaterialTheme.colorScheme.outline),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (e.hidden) "Yape (contenido oculto)" else e.sender,
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!confirm) {
+        FilaYape(e, meta, indice) {
+            IconButton(onClick = { confirm = true }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = "Borrar este Yape", tint = Palette.Ink3)
             }
-            if (!confirm) {
-                Text(
-                    if (e.hidden) "S/ ?" else "+ " + Speech.money(e.amountCents),
-                    fontFamily = Mono, fontWeight = FontWeight.Bold, color = okColor(),
-                )
-                IconButton(onClick = { confirm = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Borrar este Yape", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                TextButton(onClick = { onDelete(); confirm = false }) { Text("Borrar", color = badColor()) }
-                TextButton(onClick = { confirm = false }) { Text("No") }
+        }
+    } else {
+        Surface(shape = MaterialTheme.shapes.small, color = Palette.BadSoft, border = BorderStroke(1.dp, Palette.Bad.copy(alpha = 0.4f))) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("¿Borrar este Yape?", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onDelete(); confirm = false }) { Text("Borrar", color = Palette.Bad) }
+                TextButton(onClick = { confirm = false }) { Text("No", color = Palette.Ink) }
             }
         }
     }
@@ -180,8 +169,9 @@ fun DeletableHistoryRow(e: HistoryEntry, meta: String, onDelete: () -> Unit) {
 @Composable
 private fun DangerButton(label: String, onClick: () -> Unit) {
     Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = badColor(), contentColor = MaterialTheme.colorScheme.surface),
+        onClick = onClick, shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.BadSoft, contentColor = Palette.Bad),
+        border = BorderStroke(1.dp, Palette.Bad.copy(alpha = 0.3f)),
     ) { Text(label) }
 }
 
@@ -195,9 +185,9 @@ fun TodaySection(a: AppActions, items: List<HistoryEntry>, emisor: Boolean, empt
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Hoy", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         TextButton(onClick = { a.navigate(Route.HISTORY) }, enabled = items.isNotEmpty()) {
-            Text(if (days > 1) "Historial ($days días)" else "Ver historial")
+            Text(if (days > 1) "Historial ($days días)" else "Ver historial", color = Palette.Ac2)
         }
     }
     if (todays.isEmpty()) EmptyNote(emptyText)
-    todays.take(50).forEach { e -> DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }) }
+    todays.take(50).forEachIndexed { i, e -> DeletableHistoryRow(e, meta(e, emisor), onDelete = { store.delete(e.id) }, indice = i) }
 }

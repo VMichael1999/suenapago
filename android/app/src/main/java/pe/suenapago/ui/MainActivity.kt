@@ -11,10 +11,31 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import pe.suenapago.core.Speech
+import pe.suenapago.data.HistoryEntry
+import pe.suenapago.data.HistoryStore
+import pe.suenapago.speech.Announcer
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -83,11 +104,18 @@ class MainActivity : ComponentActivity(), AppActions {
     }
     private val notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
+    /** Aviso breve propio (reemplaza al Toast del sistema). */
+    private var toastMsg by mutableStateOf<String?>(null)
+
     /** Enlace suenapago://pair?… recibido al abrir la app. */
     private var deepLink by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // La app es siempre oscura: íconos claros en las barras del sistema.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         // Conserva la pantalla abierta al rotar o cambiar a modo oscuro.
         savedInstanceState?.getStringArrayList(K_STACK)?.mapNotNull { n -> Route.entries.firstOrNull { it.name == n } }
@@ -96,8 +124,11 @@ class MainActivity : ComponentActivity(), AppActions {
         setContent {
             SuenaPagoTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        AppRoot()
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                            AppRoot()
+                        }
+                        Capas()
                     }
                 }
             }
@@ -136,23 +167,82 @@ class MainActivity : ComponentActivity(), AppActions {
                 toast("Este celular es Emisor. Cambia a Bocina en Ajustes para usar ese código.")
             }
         }
-        LaunchedEffect(state.mode, state.keepScreenOn) {
-            if (state.mode == Mode.BOCINA && state.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        LaunchedEffect(state.mode, state.keepScreenOn, state.kioskMode) {
+            if (state.mode == Mode.BOCINA && (state.keepScreenOn || state.kioskMode)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
         BackHandler(enabled = stack.size > 1) { back() }
 
-        when (stack.last()) {
-            Route.HOME -> when (state.mode) {
-                Mode.NONE -> WelcomeScreen(this)
-                Mode.EMISOR -> EmisorScreen(this)
-                Mode.BOCINA -> BocinaScreen(this)
+        val ruta = stack.last()
+        val mostrador = state.mode == Mode.BOCINA && state.kioskMode && state.pairing != null && ruta == Route.HOME
+        val conBarra = state.mode != Mode.NONE && !mostrador && ruta in listOf(Route.HOME, Route.HISTORY, Route.SETTINGS)
+
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (mostrador) {
+                    MostradorScreen()
+                } else when (ruta) {
+                    Route.HOME -> when (state.mode) {
+                        Mode.NONE -> WelcomeScreen(this@MainActivity)
+                        Mode.EMISOR -> EmisorScreen(this@MainActivity)
+                        Mode.BOCINA -> BocinaScreen(this@MainActivity)
+                    }
+                    Route.PAIR -> PairScreen(this@MainActivity)
+                    Route.SETTINGS -> SettingsScreen(this@MainActivity)
+                    Route.DIAGNOSTICS -> DiagnosticsScreen(this@MainActivity)
+                    Route.HISTORY -> HistoryScreen(this@MainActivity, emisor = state.mode == Mode.EMISOR)
+                }
             }
-            Route.PAIR -> PairScreen(this)
-            Route.SETTINGS -> SettingsScreen(this)
-            Route.DIAGNOSTICS -> DiagnosticsScreen(this)
-            Route.HISTORY -> HistoryScreen(this, emisor = state.mode == Mode.EMISOR)
+            if (conBarra) BarraInferior(ruta) { destino ->
+                stack.clear(); stack.add(Route.HOME)
+                if (destino != Route.HOME) stack.add(destino)
+            }
+        }
+    }
+
+    /** Capas por encima de todo: la llegada de un Yape y el aviso breve. */
+    @Composable
+    private fun Capas() {
+        val prefs = Prefs.get(this)
+        val state by prefs.state.collectAsStateWithLifecycle()
+        val history by HistoryStore.get(this).items.collectAsStateWithLifecycle()
+        val announcer = Announcer.get(this)
+        var llegada by remember { mutableStateOf<HistoryEntry?>(null) }
+        val masNuevo = history.maxByOrNull { it.ts }
+        var visto by rememberSaveable { mutableStateOf(masNuevo?.id) }
+
+        // Solo en primer plano: con la pantalla apagada o la app atrás manda la notificación de siempre.
+        LaunchedEffect(masNuevo?.id) {
+            val e = masNuevo ?: return@LaunchedEffect
+            if (e.id == visto) return@LaunchedEffect
+            visto = e.id
+            if (System.currentTimeMillis() - e.ts > 60_000) return@LaunchedEffect
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+            // Aparece cuando la voz empieza a hablar; si no habla (p. ej. Emisor en silencio), no se muestra.
+            if (withTimeoutOrNull(5_000) { announcer.speaking.first { it } } == null) return@LaunchedEffect
+            val inicio = System.currentTimeMillis()
+            llegada = e
+            announcer.speaking.first { !it }
+            delay((2_500 - (System.currentTimeMillis() - inicio)).coerceAtLeast(0))
+            llegada = null
+        }
+
+        AnimatedVisibility(visible = llegada != null, enter = fadeIn(tween(260)), exit = fadeOut(tween(260))) {
+            val e = llegada ?: return@AnimatedVisibility
+            val total = history.filter { it.ts >= HistoryStore.startOfToday() }.sumOf { it.amountCents }
+            val frase = if (e.hidden) Speech.HIDDEN_PHRASE else Speech.phraseFor(e.amountCents, e.sender, e.code, state.speech)
+            LlegadaScreen(e, total, frase, onClose = { llegada = null })
+        }
+
+        val aviso = toastMsg
+        LaunchedEffect(aviso) { if (aviso != null) { delay(2_600); if (toastMsg == aviso) toastMsg = null } }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
+            AnimatedVisibility(visible = aviso != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+                Surface(shape = MaterialTheme.shapes.small, color = Palette.Surf3, border = BorderStroke(1.dp, Palette.Line), modifier = Modifier.padding(horizontal = 24.dp)) {
+                    Text(aviso ?: "", style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
+                }
+            }
         }
     }
 
@@ -246,7 +336,7 @@ class MainActivity : ComponentActivity(), AppActions {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toast("Copiado")
     }
 
-    override fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    override fun toast(text: String) { toastMsg = text }
 
     private companion object {
         const val K_STACK = "nav_stack"

@@ -19,8 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -62,24 +62,24 @@ fun SetupCard(steps: List<SetupStep>) {
     val step = steps[current]
     val doneCount = steps.count { it.done }
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.secondary),
+        shape = MaterialTheme.shapes.large,
+        color = Palette.Surf,
+        border = BorderStroke(2.dp, Palette.AcLine),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
                 "CONFIGURACIÓN · PASO ${current + 1} DE ${steps.size}",
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelMedium, color = Palette.Ac2,
             )
-            LinearProgressIndicator(
-                progress = { doneCount / steps.size.toFloat() },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
+            // Una barrita por paso, redondeada.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                steps.forEachIndexed { i, _ ->
+                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (i <= doneCount) Palette.Ac else Palette.Surf3))
+                }
+            }
             Text(step.title, style = MaterialTheme.typography.headlineSmall)
-            Text(step.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(step.body, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink2)
             if (step.content != null) {
                 step.content.invoke()
             } else if (step.action != null) {
@@ -98,8 +98,11 @@ fun SetupCard(steps: List<SetupStep>) {
 
 @Composable
 fun BigButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) {
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    Button(
+        onClick = onClick, modifier = modifier.fillMaxWidth().height(58.dp), shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.Ac, contentColor = Palette.OnAc),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -107,10 +110,10 @@ fun BigButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier)
 private fun HelpToggle(content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column {
-        TextButton(onClick = { open = !open }) { Text(if (open) "Ocultar ayuda" else "¿No te deja o no sabes cómo? Ver ayuda") }
+        TextButton(onClick = { open = !open }) { Text(if (open) "Ocultar ayuda" else "¿No te deja o no sabes cómo? Ver ayuda", color = Palette.Ac2) }
         AnimatedVisibility(open) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            Surface(shape = MaterialTheme.shapes.small, color = Palette.AcSoft) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
             }
         }
     }
@@ -122,22 +125,22 @@ private fun StepLine(n: Int, title: String, done: Boolean, current: Boolean) {
         Box(
             Modifier.size(26.dp).clip(CircleShape).background(
                 when {
-                    done -> okColor()
-                    current -> MaterialTheme.colorScheme.secondary
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+                    done -> Palette.OkSoft
+                    current -> Palette.Ac
+                    else -> Palette.Surf3
                 }
             ),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(Icons.Filled.Check, contentDescription = "Hecho", tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp))
+            if (done) Icon(Icons.Filled.Check, contentDescription = "Hecho", tint = Palette.Ok, modifier = Modifier.size(16.dp))
             else Text("$n", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                color = if (current) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant)
+                color = if (current) Palette.OnAc else Palette.Ink3)
         }
         Spacer(Modifier.width(12.dp))
         Text(
             title, style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            color = if (done) Palette.Ink2 else if (current) Palette.Ink else Palette.Ink3,
         )
     }
 }
@@ -147,8 +150,8 @@ private fun StepLine(n: Int, title: String, done: Boolean, current: Boolean) {
 fun HelpSteps(vararg lines: String) {
     lines.forEachIndexed { i, l ->
         Row {
-            Text("${i + 1}.", fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text(l, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text("${i + 1}.", fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp), color = Palette.Ac2)
+            Text(l, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
         }
     }
 }
@@ -166,44 +169,23 @@ fun SoundTest(onPlay: () -> Unit, onHeard: () -> Unit, onOpenVoice: () -> Unit) 
         if (asked && !notHeard) {
             Text("¿Escuchaste “Recibiste un Yape de 5 soles…”?", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onHeard, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Sí, lo escuché") }
-                OutlinedButton(onClick = { notHeard = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("No escuché") }
+                Button(onClick = onHeard, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Ac, contentColor = Palette.OnAc)) { Text("Sí, lo escuché") }
+                OutlinedButton(onClick = { notHeard = true }, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("No escuché", color = Palette.Ink) }
             }
         }
         if (notHeard) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Prueba esto:", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Surface(shape = MaterialTheme.shapes.small, color = Palette.AcSoft) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Prueba esto:", fontWeight = FontWeight.Bold, color = Palette.Ac2)
                     HelpSteps(
                         "Sube el volumen con los botones del costado del celular (el de música o videos).",
                         "Si sigue sin sonar, toca “Instalar voz” y descarga la voz en Español.",
                         "Vuelve aquí y toca “Volver a probar”.",
                     )
-                    OutlinedButton(onClick = onOpenVoice) { Text("Instalar voz") }
+                    OutlinedButton(onClick = onOpenVoice, shape = CircleShape) { Text("Instalar voz", color = Palette.Ink) }
                 }
             }
-        }
-    }
-}
-
-/** Estado principal en grande: "Todo listo", "Sin internet", etc. */
-@Composable
-fun StatusHero(title: String, body: String, tone: Tone, content: @Composable () -> Unit = {}) {
-    val c = toneColor(tone)
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = c.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, c.copy(alpha = 0.35f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(c))
-                Spacer(Modifier.width(10.dp))
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = c)
-            }
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-            content()
         }
     }
 }

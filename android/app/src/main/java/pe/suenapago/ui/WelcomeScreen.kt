@@ -28,10 +28,11 @@ fun WelcomeScreen(a: AppActions) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Vumetro(VuEstado.REPOSO, alto = 54.dp, ancho = 8.dp, espacio = 7.dp)
         Text(
             buildAnnotatedString {
                 append("Suena")
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.secondary)) { append("Pago") }
+                withStyle(SpanStyle(color = Palette.Ac)) { append("Pago") }
             },
             style = MaterialTheme.typography.displaySmall,
         )
@@ -68,11 +69,11 @@ private fun ChoiceCard(title: String, detail: String, highlighted: Boolean, onCl
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(if (highlighted) 2.dp else 1.dp, if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+        shape = MaterialTheme.shapes.medium,
+        color = if (highlighted) Palette.AcSoft else Palette.Surf,
+        border = BorderStroke(if (highlighted) 2.dp else 1.dp, if (highlighted) Palette.AcLine else Palette.Line),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

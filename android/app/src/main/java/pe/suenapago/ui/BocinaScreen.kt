@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -80,26 +82,48 @@ fun BocinaScreen(a: AppActions) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TopBar("SuenaPago · Bocina", onSettings = { a.navigate(Route.SETTINGS) })
+        val sinVoz = tts == Announcer.Status.NO_SPANISH || tts == Announcer.Status.ERROR
+        val sinSenal = lastSeen > 0 && now - lastSeen > 40 * 60_000
+        val lampara = when {
+            !setupDone -> Lamp.OFF to "Sin configurar"
+            sinVoz -> Lamp.BAD to "Sin voz"
+            conn is Connection.Offline -> Lamp.WARN to "Sin internet"
+            conn is Connection.Stopped || conn is Connection.Connecting -> Lamp.WARN to "Reactivando"
+            sinSenal -> Lamp.WARN to "Sin señal"
+            else -> Lamp.OK to "Escuchando"
+        }
+        TopBar("SuenaPago") { Lampara(lampara.first, lampara.second); Spacer(Modifier.width(12.dp)) }
 
         if (!setupDone) {
             SetupCard(steps)
         } else {
-            when {
-                tts == Announcer.Status.NO_SPANISH || tts == Announcer.Status.ERROR ->
-                    StatusHero("Falta la voz en español", "Sin ella la bocina no puede hablar. Toca el botón y descarga “Español”.", Tone.BAD) {
-                        OutlinedButton(onClick = a::openTtsSettings) { Text("Instalar voz") }
-                    }
-                conn is Connection.Offline -> StatusHero("Sin internet", "La bocina necesita internet (WiFi o datos). Se reconecta sola apenas vuelva.", Tone.WARN)
-                conn is Connection.Stopped || conn is Connection.Connecting -> StatusHero("Conectando…", "Un momento, la bocina se está encendiendo.", Tone.WARN)
-                lastSeen > 0 && now - lastSeen > 40 * 60_000 -> StatusHero(
-                    "El celular con Yape no responde",
-                    "Última señal ${agoText(lastSeen, now)}. Revisa que ese celular tenga internet y batería.", Tone.WARN,
-                )
-                else -> StatusHero("Escuchando", "Cada Yape que llegue al celular ${emisor?.let { "“$it”" } ?: "con Yape"} sonará aquí.", Tone.OK)
+            // En la bocina el estado *es* el sonido: el vúmetro reemplaza a la medalla.
+            val vu = when {
+                speaking -> VuEstado.HABLANDO
+                lampara.first == Lamp.OK -> VuEstado.REPOSO
+                else -> VuEstado.MUDO
             }
-            SpeakerCard(speaking, last ?: "Esperando Yapes…") {
-                TextButton(onClick = { last?.let { announcer.say(it, state.speechRate, state.chime) } }, enabled = last != null) { Text("Repetir el último") }
+            val medalla: @Composable () -> Unit = { Vumetro(vu, alto = 42.dp, ancho = 7.dp, espacio = 6.dp) }
+            when {
+                sinVoz ->
+                    HeroEstado("Falta la voz en español", "Sin ella la bocina no puede hablar. Toca el botón y descarga “Español”.", Tone.BAD, medalla) {
+                        OutlinedButton(onClick = a::openTtsSettings, shape = CircleShape) { Text("Instalar voz", color = Palette.Ink) }
+                    }
+                conn is Connection.Offline -> HeroEstado("Sin internet", "La bocina necesita internet (WiFi o datos). Se reconecta sola apenas vuelva.", Tone.WARN, medalla)
+                conn is Connection.Stopped || conn is Connection.Connecting -> HeroEstado("Conectando…", "Un momento, la bocina se está encendiendo.", Tone.WARN, medalla)
+                sinSenal -> HeroEstado(
+                    "El celular con Yape no responde",
+                    "Última señal ${agoText(lastSeen, now)}. Revisa que ese celular tenga internet y batería.", Tone.WARN, medalla,
+                )
+                else -> HeroEstado("Escuchando", "Cada Yape que llegue al celular ${emisor?.let { "“$it”" } ?: "con Yape"} sonará aquí.", Tone.OK, medalla) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        OutlinedButton(
+                            onClick = { last?.let { announcer.say(it, state.speechRate, state.chime) } },
+                            enabled = last != null, shape = CircleShape,
+                        ) { Text("Repetir el último", color = Palette.Ink) }
+                        OutlinedButton(onClick = { prefs.setKioskMode(true) }, shape = CircleShape) { Text("Modo mostrador", color = Palette.Ink) }
+                    }
+                }
             }
         }
 
@@ -132,27 +156,5 @@ private fun LinkContent(a: AppActions) {
                 Text("Conectar")
             }
         }
-    }
-}
-
-@Composable
-private fun SpeakerCard(speaking: Boolean, text: String, actions: @Composable () -> Unit) {
-    val t = rememberInfiniteTransition(label = "wave")
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "phase")
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(vertical = 20.dp, horizontal = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(34.dp)) {
-            listOf(0.4f, 0.8f, 1f, 0.7f, 0.5f).forEachIndexed { i, base ->
-                val h = if (speaking) 8f + 26f * base * (if (i % 2 == 0) phase else 1f - phase) else 8f
-                Box(Modifier.width(6.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
-            }
-        }
-        Text("“$text”", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        actions()
     }
 }

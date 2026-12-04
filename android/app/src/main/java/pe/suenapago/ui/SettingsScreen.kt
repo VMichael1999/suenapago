@@ -66,25 +66,20 @@ fun SettingsScreen(a: AppActions) {
 
         Section {
             Text("¿Qué nombre decir?", style = MaterialTheme.typography.titleMedium)
-            NameMode.entries.forEach { m ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(selected = s.speech.nameMode == m, onClick = { prefs.setNameMode(m) }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = s.speech.nameMode == m, onClick = { prefs.setNameMode(m) })
-                    Column {
-                        Text(m.label, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            when (m) {
-                                NameMode.FIRST -> "“…5 soles de Daniela”"
-                                NameMode.FULL -> "“…5 soles de Daniela Tor”"
-                                NameMode.NONE -> "“Recibiste un Yape de 5 soles”"
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            val modos = NameMode.entries
+            val cual = modos.indexOf(s.speech.nameMode).coerceAtLeast(0)
+            SelectorPildora(
+                modos.map { m -> when (m) { NameMode.FIRST -> "Nombre"; NameMode.FULL -> "Con apellido"; NameMode.NONE -> "Ninguno" } },
+                cual, { prefs.setNameMode(modos[it]) },
+            )
+            Text(
+                when (modos[cual]) {
+                    NameMode.FIRST -> "“…5 soles de Daniela”"
+                    NameMode.FULL -> "“…5 soles de Daniela Tor”"
+                    NameMode.NONE -> "“Recibiste un Yape de 5 soles”"
+                },
+                style = MaterialTheme.typography.bodySmall, color = Palette.Ink2,
+            )
         }
 
         Section {
@@ -129,19 +124,9 @@ fun SettingsScreen(a: AppActions) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, label ->
-            SegmentedButton(
-                selected = selected == i,
-                onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-            ) { Text(label) }
-        }
-    }
-}
+private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) =
+    SelectorPildora(options, selected, onSelect)
 
 /** Opciones técnicas. Ya vienen con los valores recomendados; normalmente no hay que tocarlas. */
 @Composable
