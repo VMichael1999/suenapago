@@ -41,6 +41,12 @@ class Prefs private constructor(ctx: Context) {
         val keepScreenOn: Boolean,
         /** Modo mostrador de la bocina: cifra enorme, una sola cosa que leer. */
         val kioskMode: Boolean,
+        /** Motor de voz: false = la del celular, true = voz en la nube con clave propia. */
+        val cloudVoice: Boolean,
+        /** true = Fish Audio (voces de la comunidad), false = ElevenLabs. */
+        val cloudFish: Boolean,
+        val cloudKey: String,
+        val cloudVoiceId: String,
         val deviceName: String,
         val speakerName: String,
         /** La persona ya pasó por la pantalla de "inicio automático" de su marca. */
@@ -81,6 +87,10 @@ class Prefs private constructor(ctx: Context) {
             captureEnabled = sp.getBoolean(K_CAPTURE, true),
             keepScreenOn = sp.getBoolean(K_SCREEN_ON, false),
             kioskMode = sp.getBoolean(K_KIOSK, false),
+            cloudVoice = sp.getBoolean(K_CLOUD_ON, false),
+            cloudFish = sp.getBoolean(K_CLOUD_FISH, false),
+            cloudKey = sp.getString(K_CLOUD_KEY, "") ?: "",
+            cloudVoiceId = sp.getString(K_CLOUD_VOICE, "") ?: "",
             deviceName = sp.getString(K_DEVICE, null) ?: (Build.MODEL ?: "Android"),
             speakerName = sp.getString(K_SPEAKER, null) ?: "Bocina",
             autostartDone = sp.getBoolean(K_AUTOSTART_DONE, false),
@@ -121,6 +131,10 @@ class Prefs private constructor(ctx: Context) {
     fun setCapture(b: Boolean) = edit { putBoolean(K_CAPTURE, b) }
     fun setKeepScreenOn(b: Boolean) = edit { putBoolean(K_SCREEN_ON, b) }
     fun setKioskMode(b: Boolean) = edit { putBoolean(K_KIOSK, b) }
+    fun setCloudVoice(b: Boolean) = edit { putBoolean(K_CLOUD_ON, b) }
+    fun setCloudFish(b: Boolean) = edit { putBoolean(K_CLOUD_FISH, b) }
+    fun setCloudKey(s: String) = edit { putString(K_CLOUD_KEY, s.trim()) }
+    fun setCloudVoiceId(s: String) = edit { putString(K_CLOUD_VOICE, s.trim()) }
     fun setDeviceName(s: String) = edit { putString(K_DEVICE, s.trim().take(30)) }
     fun setSpeakerName(s: String) = edit { putString(K_SPEAKER, s.trim().take(30)) }
     fun setAutostartDone(b: Boolean) = edit { putBoolean(K_AUTOSTART_DONE, b) }
@@ -173,6 +187,10 @@ class Prefs private constructor(ctx: Context) {
         private const val K_CAPTURE = "capture"
         private const val K_SCREEN_ON = "screen_on"
         private const val K_KIOSK = "kiosk_mode"
+        private const val K_CLOUD_ON = "cloud_voice"
+        private const val K_CLOUD_FISH = "cloud_fish"
+        private const val K_CLOUD_KEY = "cloud_key"
+        private const val K_CLOUD_VOICE = "cloud_voice_id"
         private const val K_DEVICE = "device_name"
         private const val K_SPEAKER = "speaker_name"
         private const val K_LAST_MSG_ID = "last_msg_id"
