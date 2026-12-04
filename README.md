@@ -226,8 +226,6 @@ El release se firma con `android/keystore/suenapago-release.jks`. Las contraseñ
 
 **Guarda una copia de seguridad de ambos archivos** (USB, nube privada o gestor de contraseñas). Sin ellos no podrás publicar actualizaciones que se instalen encima de esta versión. Si `keystore.properties` no existe, Gradle firma el release con la llave de depuración.
 
-Huella SHA-256 del certificado: `45:B2:75:0A:F4:65:22:D3:BA:46:2C:C8:25:96:B6:C6:50:F7:BB:E9:ED:45:CE:4F:68:AD:1D:8F:56:1C:24:D5`
-
 ## Siguientes pasos sugeridos
 1. Prueba con un Yape real de 1 sol y ajusta el lector si hace falta.
 2. Si se publica en Play Store: generar un AAB (`./gradlew bundleRelease`) y la declaración de uso del acceso a notificaciones.
