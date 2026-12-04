@@ -259,7 +259,7 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, onSettings: (() -> Unit)
 
 /** Cabecera del inicio: marca, lámpara de estado y ajustes. */
 @Composable
-fun Marca(lamp: Lamp, palabra: String, onAjustes: () -> Unit) {
+fun Marca(lamp: Lamp, palabra: String) {
     Row(
         Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -270,7 +270,6 @@ fun Marca(lamp: Lamp, palabra: String, onAjustes: () -> Unit) {
             style = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, letterSpacing = (-0.03).em),
         )
         Lampara(lamp, palabra)
-        BotonIcono(Ico.AJUSTES, "Ajustes", onAjustes)
     }
 }
 

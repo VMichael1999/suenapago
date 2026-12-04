@@ -76,7 +76,7 @@ fun BocinaScreen(a: AppActions) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Marca(lampara.first, lampara.second) { a.navigate(Route.SETTINGS) }
+        Marca(lampara.first, lampara.second)
 
         if (!setupDone) {
             SetupCard(steps)

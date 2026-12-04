@@ -147,7 +147,7 @@ fun EmisorScreen(a: AppActions) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Marca(lamparaEmisor.first, lamparaEmisor.second) { a.navigate(Route.SETTINGS) }
+        Marca(lamparaEmisor.first, lamparaEmisor.second)
 
         if (!setupDone) {
             SetupCard(steps)
